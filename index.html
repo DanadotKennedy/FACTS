@@ -159,6 +159,10 @@
     <div class="modal-body aerial">
       <div class="aerial-img">
         <img id="aerialImg" alt="Aerial view" class="hidden" />
+        <div id="aerialLock" class="ph-card small hidden">
+          <div><b>The aerial shows where the fire is.</b><br>It opens by itself once the 360° is done.</div>
+          <button id="btnAerialReveal" class="btn">Show it now (Scenario Master)</button>
+        </div>
         <div id="aerialPlaceholder" class="ph-card small">
           <div>Aerial photo goes here: <code id="aerialFile"></code></div>
           <label class="btn primary">Pick a photo to test<input type="file" accept="image/*" id="aerialInput" hidden /></label>
@@ -175,7 +179,10 @@
 
   <div id="modalInjects" class="modal hidden"><div class="modal-box">
     <div class="modal-head"><span>Instructor injects (tap to broadcast)</span><button data-close>✕</button></div>
-    <div class="modal-body" id="injectList"></div>
+    <div class="modal-body">
+      <details id="masterNotes" class="master-notes hidden"><summary>Scenario Master notes (not for the crew)</summary><div id="masterNotesBody"></div></details>
+      <div id="injectList"></div>
+    </div>
   </div></div>
 
   <div id="modalDebrief" class="modal hidden"><div class="modal-box wide">
@@ -188,6 +195,7 @@
         <div><div class="lbl">360°</div><b id="db360"></b></div>
       </div>
       <div id="debriefCols" class="debrief-cols"></div>
+      <details id="debriefRef" class="master-notes hidden"></details>
     </div>
     <div class="modal-foot">
       <button id="btnResetDrill" class="btn danger">Reset drill</button>

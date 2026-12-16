@@ -309,3 +309,10 @@ a.tool { color: #cbd5e1; text-decoration: none; }
 .cad-row.upgraded b { color: #f87171; }
 .call-type.flash { animation: callflash .5s 6; }
 @keyframes callflash { 50% { background: #fff; color: #b91c1c; } }
+
+/* Scenario Master notes */
+.master-notes { background: rgba(245,158,11,.08); border: 1px dashed rgba(245,158,11,.5); border-radius: 8px; padding: 8px 12px; margin: 0 0 12px; font-size: 14px; }
+.master-notes summary { cursor: pointer; font-weight: 700; color: var(--amber-l); }
+.master-notes ul { margin: 8px 0 0; padding-left: 20px; }
+.master-notes li { margin: 4px 0; }
+#debriefRef { margin-top: 14px; }

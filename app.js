@@ -96,7 +96,8 @@
       tanker: u.tanker != null ? !!u.tanker : /tanker|tender/i.test(role),
       // enroute: seconds after dispatch the unit goes enroute,
       // or false = waits for the instructor. Left out = automatic default.
-      ...(u.enroute != null ? { enroute: u.enroute } : {})
+      ...(u.enroute != null ? { enroute: u.enroute } : {}),
+      ...(u.chance != null ? { chance: u.chance } : {})
     };
   }
   const clone = o => JSON.parse(JSON.stringify(o));
@@ -290,6 +291,12 @@
 
     // Injects
     renderInjects();
+    const mn = sc.masterNotes || [];
+    show($('masterNotes'), mn.length > 0);
+    $('masterNotesBody').innerHTML = '<ul>' + mn.map(n => `<li>${esc(n)}</li>`).join('') + '</ul>';
+    const dr = sc.debriefNotes;
+    show($('debriefRef'), !!dr);
+    if (dr) $('debriefRef').innerHTML = `<summary>${esc(dr.title || 'Reference answer')}</summary><ul>${(dr.items || []).map(n => `<li>${esc(n)}</li>`).join('')}</ul>`;
 
     renderUnits();
     renderCad();
@@ -313,7 +320,7 @@
     $('mdtUnit').textContent = fd ? fd.unit : '';
     show($('mdtReserveFlag'), S.card === 'reserve');
     if (!S.live) S.live = {};
-    list.forEach(u => { if (!S.live[u.unit]) S.live[u.unit] = { start: defaultEnroute(u), delay: 0, forced: null }; });
+    list.forEach(u => { if (!S.live[u.unit]) S.live[u.unit] = newLive(u); });
     const LABEL = { dispatched: 'Dispatched', enroute: 'Enroute', onscene: 'On scene', oos: 'OOS', cancelled: 'Cancelled' };
     const COLOR = { dispatched: 'gray', enroute: 'cyan', onscene: 'green', oos: 'red', cancelled: 'gray' };
     $('unitsGrid').innerHTML = list.map(u => {
@@ -364,9 +371,17 @@
     return base + 15 + (hash(u.unit) % 76);            // 15–90 s after dispatch
   }
 
+  // chance: 0.5 = coin flip whether the unit is staffed and responds at all
+  // this run. If not, it sits at Dispatched until the Scenario Master taps it.
+  function newLive(u) {
+    let start = defaultEnroute(u);
+    if (typeof u.chance === 'number' && Math.random() >= u.chance) start = null;
+    return { start, delay: 0, forced: null };
+  }
+
   function initLive() {
     S.live = {};
-    activeCard().forEach(u => { S.live[u.unit] = { start: defaultEnroute(u), delay: 0, forced: null }; });
+    activeCard().forEach(u => { S.live[u.unit] = newLive(u); });
   }
 
   function unitState(u) {
@@ -398,7 +413,7 @@
       case 'oos': L.forced = 'oos'; break;
       case 'reset': {
         const u = activeCard().find(x => x.unit === name);
-        S.live[name] = { start: defaultEnroute(u), delay: 0, forced: null };
+        S.live[name] = newLive(u);
         break;
       }
     }
@@ -543,7 +558,8 @@
   }
 
   async function loadAerial() {
-    show($('aerialImg'), false); show($('aerialPlaceholder'), false);
+    show($('aerialImg'), false); show($('aerialPlaceholder'), false); show($('aerialLock'), false);
+    if (S.sc.aerialLocked && !S.seen.threeSixty && !S.aerialOpen) { show($('aerialLock'), true); return; }
     const url = await findPhoto('aerial');
     if (url) { $('aerialImg').src = url; show($('aerialImg'), true); }
     else show($('aerialPlaceholder'), true);
@@ -774,7 +790,7 @@
       if (!onCall.has(u.unit)) addedNow.push(u.unit);
       if (!S.added.some(a => a.unit === u.unit)) S.added.push({ ...u, _base: t, _added: true });
       // Re-dispatching a unit that was cancelled earlier
-      if (S.live[u.unit] && S.live[u.unit].forced === 'cancelled') S.live[u.unit] = { start: defaultEnroute({ ...u, _base: t }), delay: 0, forced: null };
+      if (S.live[u.unit] && S.live[u.unit].forced === 'cancelled') S.live[u.unit] = newLive({ ...u, _base: t });
     });
     // Cancel units: a list of names, or 'all' = everyone not on scene except first due
     const cancelled = [];
@@ -838,6 +854,7 @@
   }
 
   function resetDrill(silent) {
+    S.aerialOpen = false;
     S.fired = new Map();
     S.cancelLog = new Map();
     S.addLog = new Map();
@@ -866,6 +883,7 @@
     closeModals();
     show($(id), true);
     if (id === 'modal360') { S.seen.threeSixty = true; show($('badge360'), true); }
+    if (id === 'modalAerial') loadAerial();
   }
   function closeModals() {
     document.querySelectorAll('.modal').forEach(m => show(m, false));
@@ -922,6 +940,7 @@
     $('btnHidePanel').onclick = () => togglePanel(false);
     $('btnShowPanel').onclick = () => togglePanel(true);
     $('btnResetDrill').onclick = () => resetDrill(false);
+    $('btnAerialReveal').onclick = () => { S.aerialOpen = true; loadAerial(); };
 
     // Debrief checkboxes
     $('debriefCols').addEventListener('change', e => {
