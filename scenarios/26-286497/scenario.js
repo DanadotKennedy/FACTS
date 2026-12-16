@@ -29,8 +29,8 @@ FACTS.scenario({
     time: '02:14:00',                                // GUESS (night)
     alarm: 1,
     distance: 'Night',
-    primaryTac: 'FD TAC17',                          // GUESS
-    altTac: 'FD OPS2'                                // GUESS
+    primaryTac: 'FD TAC18',                          // GUESS
+    altTac: 'FD OPS4'                                // GUESS
   },
 
   address: {
@@ -48,17 +48,18 @@ FACTS.scenario({
      unstaffed ones sit at Dispatched until the Scenario Master taps them. */
   runCards: {
     standard: [
-      ['FFE1',  '1st Due Engine (1,000 gal)', '05:00', 'Enroute', { firstDue: true }],
+      ['FFE1',  'Engine', '05:00', 'Enroute', { firstDue: true }],
       ['FFTA6', 'Tanker',                     '05:00', 'Enroute', { enroute: 30, chance: 0.5 }],
-      ['FFE3',  'Engine (1,000 gal)',         '07:00'],
+      ['FFE3',  'Engine',         '07:00'],
       ['FFTA7', 'Tanker',                     '07:00', 'Enroute', { enroute: 30, chance: 0.5 }],
-      ['FFC1',  'Chief 1',                    '06:00'],    // GUESS
-      ['FFC2',  'Chief 2',                    '08:00'],    // GUESS
-      ['GFL5',  'Quint (300 gal)',            '10:00'],    // GUESS
-      ['CFE6',  'Quint (300 gal)',            '11:00'],    // GUESS
-      ['FVE2',  'Engine',                     '12:00'],    // GUESS
-      ['SCTA2', 'Tanker',                     '13:00'],    // GUESS
-      ['HSTA2', 'Tanker',                     '15:00']     // GUESS
+      ['FFC1',  'Chief',                    '08:00'],    // GUESS
+      ['FFC2',  'Chief',                    '12:00'],    // GUESS
+      ['GFL5',  'Ladder',            '08:30'],    // GUESS
+      ['CFE6',  'Engine',            '08:00'],    // GUESS
+      ['GFTA12',  'Tanker',                     '12:00', 'Enroute', { enroute: 45, chance: 0.5 }],  
+      ['FVE2',  'Engine',                     '13:00'],    // GUESS
+      ['SCTA2', 'Tanker',                     '13:00', 'Enroute', { enroute: 30, chance: 0.5 }],    // GUESS
+      ['HSTA2', 'Tanker',                     '18:00', 'Enroute', { enroute: 45, chance: 0.5 }]     // GUESS
     ],
     // GUESS: FFE1 out of service. FFE3 is first due at 7 min, and the next
     // engine company in is a 300-gallon aid quint.
@@ -121,7 +122,7 @@ FACTS.scenario({
   stages: {
     turn: {
       title: 'The Turn: approach',
-      cue: 'Night, from the cab. Turning onto Ivory Bluff at the Treetop View stop sign. Dark street, one streetlight. Nothing visible yet.'
+      cue: 'Night, from the cab. Turning onto Ivory Bluff at the Treetop View stop sign. Dark street, one streetlight. Nothing visible.'
     },
     apron: {
       title: 'Cul-de-sac: initial size-up',
