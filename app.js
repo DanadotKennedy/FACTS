@@ -43,7 +43,8 @@
     revealed: new Set(),
     photos: {},             // slot -> url that loaded (or blob url)
     cadShown: new Set(),
-    fired: new Map(),       // upgrade index -> seconds when fired
+    fired: new Map(),       // call change index -> seconds when fired
+    cancelLog: new Map(),   // call change index -> units it cancelled
     added: [],              // units added by upgrades
     seen: { caution: false, priors: false, threeSixty: false },
     debrief: new Set(),
@@ -312,12 +313,12 @@
     show($('mdtReserveFlag'), S.card === 'reserve');
     if (!S.live) S.live = {};
     list.forEach(u => { if (!S.live[u.unit]) S.live[u.unit] = { start: defaultEnroute(u), delay: 0, forced: null }; });
-    const LABEL = { dispatched: 'Dispatched', enroute: 'Enroute', onscene: 'On scene', oos: 'OOS' };
-    const COLOR = { dispatched: 'gray', enroute: 'cyan', onscene: 'green', oos: 'red' };
+    const LABEL = { dispatched: 'Dispatched', enroute: 'Enroute', onscene: 'On scene', oos: 'OOS', cancelled: 'Cancelled' };
+    const COLOR = { dispatched: 'gray', enroute: 'cyan', onscene: 'green', oos: 'red', cancelled: 'gray' };
     $('unitsGrid').innerHTML = list.map(u => {
       const st = unitState(u);
       const cls = [st.s === 'oos' ? 'oos' : u.firstDue ? 'first' : u.tanker ? 'tanker' : '',
-                   st.s === 'onscene' ? 'arrived' : ''].join(' ');
+                   st.s === 'onscene' ? 'arrived' : '', st.s === 'cancelled' ? 'cancelled' : ''].join(' ');
       const eta = st.s === 'enroute' ? (st.left == null ? '--:--' : fmt(st.left))
                 : st.s === 'dispatched' ? (st.eta == null ? '--:--' : fmt(st.eta))
                 : st.s === 'onscene' ? '00:00' : '--:--';
@@ -372,6 +373,7 @@
     const t = S.timer.elapsed;
     if (L.forced === 'oos' || (isOOS(u) && L.forced == null)) return { s: 'oos' };
     if (L.forced === 'onscene') return { s: 'onscene' };
+    if (L.forced === 'cancelled') return { s: 'cancelled' };
     const travel = etaToMin(u.eta) === 999 ? null : Math.round(etaToMin(u.eta) * 60);
     const total = travel == null ? null : travel + L.delay;
     if (L.start == null || t < L.start) return { s: 'dispatched', eta: total, delayed: L.delay > 0, manual: L.start == null };
@@ -610,12 +612,14 @@
     const cad = S.sc.cad || [];
     const items = cad.map((c, i) => ({ ...c, i, sec: c.at || 0, cls: c.at != null ? 'update' : '' }))
       .filter(c => c.at == null || S.cadShown.has(c.i));
-    (S.sc.upgrades || []).forEach((u, i) => {
+    changes().forEach((c, i) => {
       if (!S.fired || !S.fired.has(i)) return;
       const t = S.fired.get(i);
-      const units = (u.addUnits || []).map(x => (Array.isArray(x) ? x[0] : x.unit));
-      items.push({ sec: t, cls: 'upgraded', time: clockAt(t), from: 'UPGRADE',
-        text: (u.cad || ('Incident upgraded to ' + (u.callType || u.label) + '.')) + (units.length ? ' Adding ' + units.join(', ') + '.' : '') });
+      const add = unitNames(c.addUnits);
+      const can = S.cancelLog.get(i) || [];
+      items.push({ sec: t, cls: isDown(c) ? 'downgraded' : 'upgraded', time: clockAt(t), from: 'DISPATCH',
+        text: (c.cad || ('Call type changed to ' + (c.callType || c.label) + '.')) +
+          (add.length ? ' Adding ' + add.join(', ') + '.' : '') + (can.length ? ' Cancel ' + can.join(', ') + '.' : '') });
     });
     // Newest first, by the time shown (falls back to drill seconds)
     items.sort((x, y) => (y.time || '').localeCompare(x.time || '') || y.sec - x.sec || (y.i || 0) - (x.i || 0));
@@ -683,8 +687,8 @@
         (S.sc.cad || []).forEach((c, i) => {
           if (c.at != null && t.elapsed === c.at && !S.cadShown.has(i)) { S.cadShown.add(i); renderCad(); if (S.stage !== 0) toast('New CAD comment on the MDT'); }
         });
-        (S.sc.upgrades || []).forEach((u, i) => {
-          if (u.at != null && t.elapsed >= u.at && !S.fired.has(i)) fireUpgrade(i);
+        changes().forEach((c, i) => {
+          if (c.at != null && t.elapsed >= c.at && !S.fired.has(i)) fireUpgrade(i);
         });
         updateTimer();
         renderUnits();
@@ -701,18 +705,24 @@
   }
 
   // ---------------------------------------------------------------------
-  // Injects & incident upgrades
+  // Injects & call changes (dispatch changes the call type, adds or
+  // cancels units). Scenario key: callChanges (older files: upgrades).
   // ---------------------------------------------------------------------
+  const changes = () => S.sc.callChanges || S.sc.upgrades || [];
+  const unitNames = list => (list || []).map(x => (Array.isArray(x) ? x[0] : x.unit));
+  const isDown = c => c.kind === 'down' || (!!c.cancel && !(c.addUnits || []).length);
+
   function renderInjects() {
     const sc = S.sc;
-    const ups = sc.upgrades || [];
-    const upHtml = ups.length ? `<div class="inj-sec">Upgrade the incident</div>` + ups.map((u, i) => {
+    const ups = changes();
+    const upHtml = ups.length ? `<div class="inj-sec">Call type changes (dispatch)</div>` + ups.map((c, i) => {
       const f = S.fired && S.fired.get(i);
-      const n = (u.addUnits || []).length;
-      return `<button class="inject upgrade ${f != null ? 'done' : ''}" data-upgrade="${i}" ${f != null ? 'disabled' : ''}>
-        <b>${f != null ? '✓ ' : '⇧ '}${esc(u.label || u.callType)}</b>
-        <span>${esc(u.callType || '')}${n ? ` • adds ${n} unit${n > 1 ? 's' : ''}: ${esc((u.addUnits || []).map(x => (Array.isArray(x) ? x[0] : x.unit)).join(', '))}` : ''}</span>
-        <span class="dim small">${f != null ? 'Fired at ' + fmt(f) : u.at != null ? 'Fires by itself at ' + fmt(u.at) + ', or tap now' : 'Tap to fire'}</span>
+      const add = unitNames(c.addUnits);
+      const can = c.cancel === 'all' ? 'all units not on scene' : (c.cancel || []).join(', ');
+      return `<button class="inject change ${isDown(c) ? 'down' : 'up'} ${f != null ? 'done' : ''}" data-upgrade="${i}" ${f != null ? 'disabled' : ''}>
+        <b>${f != null ? '✓ ' : isDown(c) ? '⇩ ' : '⇧ '}${esc(c.label || c.callType)}</b>
+        <span>${esc(c.callType || '')}${c.determinant ? ' (' + esc(c.determinant) + ')' : ''}${add.length ? ` • adds ${esc(add.join(', '))}` : ''}${can ? ` • cancels ${esc(can)}` : ''}</span>
+        <span class="dim small">${f != null ? 'Fired at ' + fmt(f) : c.at != null ? 'Fires by itself at ' + fmt(c.at) + ', or tap now' : 'Tap to fire'}</span>
       </button>`;
     }).join('') + `<div class="inj-sec">Injects</div>` : '';
     $('injectList').innerHTML = upHtml + ((sc.injects || []).map((inj, i) =>
@@ -722,9 +732,15 @@
 
   function currentCall() {
     const d = S.sc.dispatch || {};
-    let call = { callType: d.callType, determinant: d.determinant };
-    (S.sc.upgrades || []).forEach((u, i) => {
-      if (S.fired && S.fired.has(i)) call = { callType: u.callType || call.callType, determinant: u.determinant != null ? u.determinant : call.determinant };
+    let call = { callType: d.callType, determinant: d.determinant, alarm: d.alarm || 1 };
+    [...(S.fired || new Map()).entries()].sort((x, y) => x[1] - y[1]).forEach(([i]) => {
+      const c = changes()[i];
+      if (!c) return;
+      call = {
+        callType: c.callType || call.callType,
+        determinant: c.determinant != null ? c.determinant : call.determinant,
+        alarm: c.alarm != null ? c.alarm : call.alarm
+      };
     });
     return call;
   }
@@ -733,6 +749,7 @@
     $('mdtCallType').textContent = c.callType || 'Incident';
     $('mdtDeterminant').textContent = c.determinant || '';
     show($('mdtDeterminant'), !!c.determinant);
+    $('mdtAlarm').textContent = c.alarm;
   }
 
   // Wall-clock time on the incident: dispatch time + seconds elapsed
@@ -745,21 +762,37 @@
   }
 
   function fireUpgrade(i) {
-    const up = (S.sc.upgrades || [])[i];
-    if (!up || S.fired.has(i)) return;
+    const c = changes()[i];
+    if (!c || S.fired.has(i)) return;
     const t = S.timer.elapsed;
     S.fired.set(i, t);
-    (up.addUnits || []).forEach(x => {
+    (c.addUnits || []).forEach(x => {
       const u = normUnit(x);
       if (!S.added.some(a => a.unit === u.unit)) S.added.push({ ...u, _base: t, _added: true });
+      // Re-dispatching a unit that was cancelled earlier
+      if (S.live[u.unit] && S.live[u.unit].forced === 'cancelled') S.live[u.unit] = { start: defaultEnroute({ ...u, _base: t }), delay: 0, forced: null };
     });
+    // Cancel units: a list of names, or 'all' = everyone not on scene except first due
+    const cancelled = [];
+    activeCard().forEach(u => {
+      const want = c.cancel === 'all' ? !u.firstDue : (c.cancel || []).includes(u.unit);
+      if (!want) return;
+      const st = unitState(u).s;
+      if (st === 'onscene' || st === 'oos') return;
+      if (!S.live[u.unit]) S.live[u.unit] = { start: null, delay: 0, forced: null };
+      S.live[u.unit].forced = 'cancelled';
+      cancelled.push(u.unit);
+    });
+    S.cancelLog.set(i, cancelled);
     renderCallType();
     const strip = $('mdtCallType');
     strip.classList.remove('flash'); void strip.offsetWidth; strip.classList.add('flash');
     renderCad(); renderUnits(); renderInjects();
-    document.querySelector('.inject-tag').textContent = 'Upgrade';
-    $('injectText').textContent = 'Incident upgraded: ' + (up.label || up.callType) +
-      ((up.addUnits || []).length ? ' • ' + up.addUnits.length + ' more units dispatched' : '');
+    document.querySelector('.inject-tag').textContent = 'Dispatch';
+    const add = unitNames(c.addUnits);
+    $('injectText').textContent = 'Call changed to ' + (c.callType || c.label) +
+      (add.length ? ' • ' + add.length + ' more units dispatched' : '') +
+      (cancelled.length ? ' • ' + cancelled.length + ' units cancelled' : '');
     show($('injectBanner'), true);
     closeModals();
   }
@@ -801,6 +834,7 @@
 
   function resetDrill(silent) {
     S.fired = new Map();
+    S.cancelLog = new Map();
     S.added = [];
     resetTimer();
     if (S.sc) { initLive(); renderCallType(); renderInjects(); }

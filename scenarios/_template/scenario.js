@@ -87,12 +87,17 @@ FACTS.scenario({
     // ['Short name', 'What the instructor reads out']
   ],
 
-  // Optional mid-incident upgrades (call type change + more units).
-  // Fired from Injects with one tap, or by itself at "at" seconds.
-  upgrades: [
-    // { label: 'Working Fire', callType: 'Structure Fire Residential - Working',
-    //   cad: 'Working fire dispatch.', at: 180,
-    //   addUnits: [['CFE2', 'Engine (RIT)', '10:00'], ['EMS1', 'EMS', '08:00']] }
+  // Optional call type changes, by dispatch or by tap. Each one can change
+  // callType / determinant / alarm, add units and cancel units.
+  //   at: seconds into the drill to fire by itself (leave off = tap in Injects)
+  //   cancel: ['UNIT1', 'UNIT2']  or  'all' (everyone not on scene but your engine)
+  callChanges: [
+    // { label: 'Confirmed fire', callType: 'Structure Fire Commercial', at: 90,
+    //   cad: '2nd caller reports smoke showing.',
+    //   addUnits: [['FFE3', 'Engine', '06:00'], ['FFL1', 'Ladder', '08:00']] },
+    // { label: 'Entrapment', callType: 'MVC Entrapment', determinant: 'Delta', at: 60,
+    //   addUnits: [['FFR1', 'Rescue', '07:00']] },
+    // { label: 'Fire Out', callType: 'Structure Fire - Extinguished', cancel: 'all' }
   ],
 
   debrief: { officer: [], driver: [], firefighter: [] }
