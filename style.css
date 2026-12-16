@@ -63,6 +63,8 @@ code { font-family: var(--mono); color: var(--cyan); background: var(--bg); padd
 }
 .tool:hover { background: var(--card); }
 a.tool { color: #cbd5e1; text-decoration: none; }
+a.tool.tip { color: var(--dim, #94a3b8); font-size: .9em; opacity: .8; }
+a.tool.tip:hover { opacity: 1; }
 .tool.sky { color: #7dd3fc; } .tool.green { color: #6ee7b7; } .tool.amber { color: var(--amber-l); }
 .tool.blue { color: #93c5fd; background: rgba(37,99,235,.18); border-color: rgba(59,130,246,.5); }
 .mini-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
