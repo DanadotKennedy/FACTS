@@ -33,6 +33,8 @@ FACTS.scenario({
   // [unit, role, ETA, status, { firstDue: true }]  Status is 'Enroute' or 'OOS'.
   // ETA = travel time. Units go enroute 15–90 s after dispatch; tankers wait for
   // the instructor. Script one with { enroute: 150 } (seconds) or { enroute: false }.
+  // { chance: 0.5 } = coin flip each run whether the unit is staffed at all
+  // (if not, it sits at Dispatched until the Scenario Master taps it).
   runCards: {
     standard: [
       ['FFE1', '1st Due Engine', '03:00', 'Enroute', { firstDue: true }],
@@ -99,6 +101,15 @@ FACTS.scenario({
     //   addUnits: [['FFR1', 'Rescue', '07:00']] },
     // { label: 'Fire Out', callType: 'Structure Fire - Extinguished', cancel: 'all' }
   ],
+
+  // Optional: keep the aerial hidden until the 360 is opened (when it shows the fire).
+  aerialLocked: false,
+
+  // Optional: notes only the Scenario Master sees (folded up in Injects).
+  masterNotes: [],
+
+  // Optional: a reference answer shown at the bottom of the debrief.
+  // debriefNotes: { title: 'Reference: one way to run it', items: [] },
 
   debrief: { officer: [], driver: [], firefighter: [] }
 });
