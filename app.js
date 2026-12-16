@@ -684,6 +684,10 @@
     $('btnTimerReset').onclick = resetTimer;
     $('btnDismissInject').onclick = () => show($('injectBanner'), false);
     $('btnDropCad').onclick = dropNextCad;
+    $('btnCadExpand').onclick = () => {
+      const big = $('mdtView').classList.toggle('cad-big');
+      $('btnCadExpand').textContent = big ? 'Shrink' : 'Expand';
+    };
     $('btnPrev').onclick = () => setStage(S.stage - 1);
     $('btnNext').onclick = () => setStage(S.stage + 1);
     $('btnCue').onclick = () => { S.cueOpen = !S.cueOpen; renderPhotoStage(); };

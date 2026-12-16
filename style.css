@@ -120,7 +120,7 @@ code { font-family: var(--mono); color: var(--cyan); background: var(--bg); padd
 .ci:last-child { border-right: 0; }
 .ci.wide { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border); border-right: 0; }
 
-.mdt-tabs { flex: 1; min-height: 180px; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.mdt-tabs { flex: 0 0 262px; min-height: 180px; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
 .tabbar { flex: none; display: flex; gap: 4px; padding: 6px 8px 0; background: var(--deep); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
 .tabbar button { padding: 7px 14px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); border-radius: 6px 6px 0 0; border: 1px solid transparent; border-bottom: 0; }
 .tabbar button:hover { color: #fff; }
@@ -161,15 +161,20 @@ code { font-family: var(--mono); color: var(--cyan); background: var(--bg); padd
 .table th { text-align: left; font-size: 10px; text-transform: uppercase; color: var(--dim); background: var(--bg); padding: 8px 12px; }
 .table td { padding: 8px 12px; border-top: 1px solid var(--border); }
 
-.cad { flex: none; background: var(--deep); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
-.cad-head { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); margin-bottom: 6px; }
-.chip { padding: 2px 8px; border-radius: 5px; background: var(--card); border: 1px solid var(--border); color: var(--cyan); font-size: 11px; font-weight: 600; text-transform: none; letter-spacing: 0; }
+.cad { flex: 1 1 0; min-height: 170px; display: flex; flex-direction: column; background: var(--deep); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+.mdt.cad-big .mdt-tabs { flex-basis: 130px; min-height: 130px; }
+.cad-btns { display: flex; gap: 6px; }
+.cad-head { flex: none; display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); margin-bottom: 6px; }
+.chip { padding: 4px 10px; border-radius: 5px; background: var(--card); border: 1px solid var(--border); color: var(--cyan); font-size: 12px; font-weight: 600; text-transform: none; letter-spacing: 0; }
 .chip:disabled { color: var(--green); }
-.cad-list { display: flex; flex-direction: column; gap: 4px; font-size: 12px; max-height: 96px; overflow: auto; }
-.cad-row { display: flex; gap: 8px; align-items: flex-start; }
+.cad-list { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; font-size: 17px; line-height: 1.45; overflow: auto; user-select: text; }
+.cad-row { display: flex; gap: 12px; align-items: baseline; padding: 6px 10px; border-bottom: 1px solid var(--border); }
+.cad-row .dim { font-family: var(--mono); font-size: 14px; }
+.cad-row b { font-size: 14px; }
+.cad-row span:last-child { flex: 1; }
 .cad-row b { color: var(--cyan); flex: none; }
 .cad-row .dim { flex: none; }
-.cad-row.update { color: #fde68a; background: rgba(245,158,11,.1); border: 1px solid rgba(245,158,11,.3); border-radius: 5px; padding: 3px 8px; }
+.cad-row.update { color: #fde68a; background: rgba(245,158,11,.1); border: 1px solid rgba(245,158,11,.3); border-radius: 6px; }
 .cad-row.update b { color: var(--amber-l); }
 
 /* ---------- photo stages ---------- */
