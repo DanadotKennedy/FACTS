@@ -4,6 +4,8 @@ A tabletop drill page for the first-due engine company. The crew sees the MDT, t
 
 ## Running a drill
 
+A plain-language guide for crews and Scenario Masters is in `guide.html` (the **Guide** button on the top bar).
+
 Open `index.html` (double-click works, so does GitHub Pages). Pick the scenario from the dropdown at the top left.
 
 | Key | Does |
