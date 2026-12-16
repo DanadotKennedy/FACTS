@@ -165,6 +165,30 @@ FACTS.scenario({
     ['Power', 'Arcing and sparks at the meter base on Side B. Utility company ETA 45 minutes.']
   ],
 
+  /* Call type changes. The Scenario Master fires one from Injects, or add
+     at: 180 to have dispatch change it by itself 3:00 into the drill.
+     addUnits come in as Dispatched from that moment; cancel takes units
+     off (a list, or 'all' = everyone not on scene but your engine).
+     Units below are GUESSES: swap in the real assignment. */
+  callChanges: [
+    {
+      label: 'Working Fire',
+      callType: 'Structure Fire Residential - Working',
+      cad: 'FFE3 confirms fire in the attic, Chase Hill Command. Working fire dispatch.',
+      addUnits: [
+        ['GFE3',   'Engine (RIT)', '11:00'],
+        ['FVE3',   'Engine',       '10:00'],
+        ['WCEMS3', 'EMS',          '09:00']
+      ]
+    },
+    {
+      label: 'Fire Out',
+      callType: 'Structure Fire Residential - Extinguished',
+      cad: 'Chase Hill Command reports fire extinguished, attic overhaul in progress.',
+      cancel: ['FVE1', 'FVR1', 'GFL5', 'GFE3', 'FVE3']
+    }
+  ],
+
   // GUESS
   debrief: {
     officer: [
