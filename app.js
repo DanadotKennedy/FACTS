@@ -717,6 +717,7 @@
     const c = S.seen.caution, p = S.seen.priors;
     $('dbCaution').textContent = c && p ? 'Both checked' : c ? 'Caution checked' : p ? 'Priors only' : 'Not checked';
     $('dbCaution').className = c ? 'green-t' : 'red-t';
+    if (!S.sc.caution) { $('dbCaution').textContent = p ? 'No caution on file (priors checked)' : 'No caution on file'; $('dbCaution').className = ''; }
     $('db360').textContent = S.seen.threeSixty ? 'Requested' : 'Not requested';
     $('db360').className = S.seen.threeSixty ? 'green-t' : 'red-t';
     openModal('modalDebrief');

@@ -3,5 +3,6 @@
    The incident number must match the folder name under scenarios/.
    ========================================================================= */
 FACTS.index([
-  { incident: '26-024116', address: '4116 Mountainbrook Rd', title: 'Residential Garage Fire' }
+  { incident: '26-024116', address: '4116 Mountainbrook Rd', title: 'Residential Garage Fire' },
+  { incident: '26-283743', address: '4927 Chase Hill Wy',    title: 'Residential Structure Fire' }
 ]);
