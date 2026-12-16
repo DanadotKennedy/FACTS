@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FACTS User Guide</title>
+  <meta name="claude:search" content="User guide for the FACTS fire service tabletop drill page. Explains how a drill runs, what the Officer, Driver and Firefighter are asked at each stage, and how the instructor runs the timer, units, injects and debrief. Plain-language reference with a printable quick card." />
+  <style>
+    :root {
+      --bg: #0b1220; --panel: #111a2c; --card: #182338; --border: #26344d;
+      --text: #f1f5f9; --dim: #a3b1c6; --cyan: #38bdf8; --amber: #fcd34d; --red: #f87171; --green: #34d399;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    header { background: #080e1a; border-bottom: 1px solid var(--border); }
+    .wrap { max-width: 860px; margin: 0 auto; padding: 0 20px; }
+    .top { display: flex; align-items: center; gap: 12px; padding: 14px 0; flex-wrap: wrap; }
+    .tag { background: rgba(220,38,38,.2); border: 1px solid rgba(239,68,68,.5); color: var(--red); font-weight: 800; letter-spacing: .1em; font-size: 13px; padding: 4px 10px; border-radius: 6px; }
+    .back { margin-left: auto; color: var(--cyan); text-decoration: none; font-weight: 600; border: 1px solid var(--border); padding: 6px 12px; border-radius: 8px; background: var(--panel); }
+    h1 { font-size: 36px; line-height: 1.1; margin: 28px 0 8px; }
+    .lead { color: var(--dim); font-size: 19px; margin: 0 0 18px; }
+    nav.toc { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 0 24px; }
+    nav.toc a { color: var(--text); text-decoration: none; background: var(--panel); border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px; font-size: 14px; }
+    nav.toc a:hover { border-color: var(--cyan); }
+    h2 { font-size: 26px; margin: 44px 0 10px; padding-top: 8px; border-top: 1px solid var(--border); }
+    h3 { font-size: 19px; margin: 24px 0 6px; color: var(--amber); }
+    p, li { max-width: 70ch; }
+    ul, ol { padding-left: 22px; }
+    li { margin: 4px 0; }
+    b { color: #fff; }
+    .stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 14px 0; }
+    .stage { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+    .stage .n { font-size: 12px; font-weight: 800; color: var(--cyan); text-transform: uppercase; }
+    .stage .t { font-weight: 700; font-size: 18px; }
+    .stage p { margin: 4px 0 0; font-size: 15px; color: var(--dim); }
+    .pos { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin: 12px 0; }
+    .pos div { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+    .pos h4 { margin: 0 0 6px; color: var(--amber); font-size: 16px; }
+    .pos ul { margin: 0; padding-left: 18px; font-size: 15px; }
+    .tip { background: rgba(56,189,248,.08); border-left: 4px solid var(--cyan); padding: 10px 14px; border-radius: 0 8px 8px 0; margin: 14px 0; }
+    .warn { background: rgba(245,158,11,.1); border-left: 4px solid #f59e0b; padding: 10px 14px; border-radius: 0 8px 8px 0; margin: 14px 0; }
+    table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 15px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--dim); font-size: 12px; text-transform: uppercase; }
+    kbd { font-family: ui-monospace, Consolas, monospace; background: var(--card); border: 1px solid var(--border); border-bottom-width: 2px; padding: 1px 7px; border-radius: 5px; font-size: 14px; white-space: nowrap; }
+    code { font-family: ui-monospace, Consolas, monospace; color: var(--cyan); font-size: 15px; overflow-wrap: anywhere; }
+    .pill { display: inline-block; font-size: 12px; font-weight: 700; text-transform: uppercase; padding: 1px 7px; border-radius: 4px; border: 1px solid; }
+    .p-gray { color: #cbd5e1; border-color: #64748b; } .p-cyan { color: var(--cyan); border-color: var(--cyan); }
+    .p-green { color: var(--green); border-color: var(--green); } .p-red { color: var(--red); border-color: var(--red); }
+    .card { background: var(--panel); border: 2px solid var(--border); border-radius: 12px; padding: 16px 20px; margin: 16px 0; }
+    .card h3 { margin-top: 0; }
+    footer { color: var(--dim); font-size: 14px; padding: 40px 0 60px; }
+    a { color: var(--cyan); }
+    @media print {
+      :root { --bg: #fff; --panel: #fff; --card: #fff; --border: #bbb; --text: #000; --dim: #333; --cyan: #035; --amber: #7a3e00; }
+      header .back, nav.toc { display: none; }
+      b { color: #000; }
+      h2 { page-break-after: avoid; }
+      .card { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <span class="tag">FACTS</span>
+    <b>User Guide</b>
+    <a class="back" href="index.html">← Back to FACTS</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>FACTS: how to use it</h1>
+  <p class="lead">First Arriving Company Tactical Scenarios. A tabletop drill for the first-in engine: read the MDT, roll up on the address, and talk through what each seat does before you ever step off the rig.</p>
+
+  <nav class="toc">
+    <a href="#what">What it is</a>
+    <a href="#run">How a run goes</a>
+    <a href="#crew">For the crew</a>
+    <a href="#master">Running a scenario</a>
+    <a href="#units">Units &amp; run cards</a>
+    <a href="#tools">Instructor tools</a>
+    <a href="#tips">Tips</a>
+    <a href="#add">Adding scenarios</a>
+    <a href="#card">Quick card</a>
+  </nav>
+
+  <section id="what">
+    <h2>What it is</h2>
+    <p>One screen, one call. You get dispatched to a real address in our area with a real run card. The crew sees what they'd see on the MDT, then three photos of the approach. At each step, the <b>Officer</b>, <b>Driver</b> and <b>Firefighter</b> get asked what they're doing and why.</p>
+    <p>There are no wrong buttons and nothing to log in to. It's a conversation starter. The point is to say your plan out loud, hear the other seats' plans, and catch the stuff that bites you on a real call (the long driveway, the tanker that isn't coming, the lady who can't walk).</p>
+  </section>
+
+  <section id="run">
+    <h2>How a run goes</h2>
+    <p>Every scenario has four stages. Move through them with the arrows or the buttons along the top.</p>
+    <div class="stages">
+      <div class="stage"><div class="n">Stage 0</div><div class="t">MDT</div><p>Dispatch info, units, premise notes, cautions, prior calls, caller info, CAD comments.</p></div>
+      <div class="stage"><div class="n">Stage 1</div><div class="t">The Turn</div><p>First look from the road as you come around the corner.</p></div>
+      <div class="stage"><div class="n">Stage 2</div><div class="t">The Apron</div><p>Pulling up. Size-up, spotting the rig, picking a line.</p></div>
+      <div class="stage"><div class="n">Stage 3</div><div class="t">Arrival</div><p>Committed. Fire location, entry, what changed.</p></div>
+    </div>
+    <p>The questions panel on the right changes with each stage. Questions marked <b>This address</b> are about this specific call. The rest are the standard questions you should be asking yourself on every run.</p>
+  </section>
+
+  <section id="crew">
+    <h2>For the crew</h2>
+    <p>You'll be asked to answer for your seat. Keep it short, like you would on the radio or at the tailboard. Then explain <b>why</b>. The why is the part that matters.</p>
+    <div class="pos">
+      <div><h4>Officer</h4><ul>
+        <li>What on the MDT changes your plan?</li>
+        <li>What are you assigning your crew?</li>
+        <li>Your Brief Initial Report.</li>
+        <li>Investigate, offensive or defensive?</li>
+        <li>What's the 360 for? What are next-due units doing?</li>
+      </ul></div>
+      <div><h4>Driver</h4><ul>
+        <li>Route, and where's your water?</li>
+        <li>Where are you spotting, and why?</li>
+        <li>Hydrant or tank? How long does the tank last?</li>
+        <li>What pressure for the line pulled?</li>
+        <li>What do you do once the line's charged?</li>
+      </ul></div>
+      <div><h4>Firefighter</h4><ul>
+        <li>What are you taking off the rig?</li>
+        <li>What line are you stretching, and is it long enough?</li>
+        <li>Where's your entry point?</li>
+        <li>Walk the stretch: obstacles, kinks, flaking.</li>
+        <li>What are you checking at the door?</li>
+      </ul></div>
+    </div>
+    <div class="tip"><b>Read the Caution tab.</b> The MDT has tabs for Units, Info, Caution, Priors and Caller. The orange Caution tab blinks for a reason, and the debrief shows whether anyone opened it.</div>
+  </section>
+
+  <section id="master">
+    <h2>Running a scenario (Scenario Master)</h2>
+    <p>Whoever runs the drill drives the screen: picks the scenario, runs the clock, throws curveballs and leads the debrief. You don't need to know the code. Everything is a tap.</p>
+
+    <h3>Before you start</h3>
+    <ol>
+      <li>Open FACTS and pick the call from the dropdown at the top left. (You can send a link straight to one call. The address bar keeps it, for example <code>?inc=26-024116</code>.)</li>
+      <li>Pick <b>Standard</b> or <b>Reserve</b> card. Reserve is for "what if our engine's out of service" days. Tap ✎ to change it (see <a href="#units">Units &amp; run cards</a>).</li>
+      <li>Pick the timer. <kbd>45s</kbd> is a quick drill per stage. Tap it to switch to <kbd>2:00</kbd> for something closer to real time.</li>
+      <li>If you're on a projector or TV, open the photos once ahead of time so they load fast.</li>
+    </ol>
+
+    <h3>During the run</h3>
+    <ol>
+      <li>Start on <b>Stage 0 (MDT)</b>. Hit <b>Start</b> (or <kbd>Space</kbd>). That's dispatch.</li>
+      <li>Ask the questions for each seat. Tap <b>Officer / Driver / Firefighter</b> at the top of the panel to show one seat, or <b>All</b>.</li>
+      <li>Let them answer <b>before</b> you tap a question. Tapping it shows what a good answer covers. Use that to coach, not as the only right answer.</li>
+      <li>Move to the photos with <kbd>→</kbd>. Hit <kbd>P</kbd> to hide the questions and show the photo full width, then <kbd>P</kbd> again to bring them back.</li>
+      <li>Throw an <b>Inject</b> whenever you want to change the picture (see <a href="#tools">Instructor tools</a>).</li>
+      <li>Finish with the <b>Debrief</b>.</li>
+    </ol>
+    <div class="warn"><b>The clock keeps going.</b> In 45-second mode the timer goes past zero into negative time (shown in red). That's on purpose: the CAD updates and the incoming units keep moving, so the scene doesn't freeze while you talk it through. Pause with <kbd>Space</kbd> any time.</div>
+  </section>
+
+  <section id="units">
+    <h2>Units &amp; run cards</h2>
+    <p>The Units tab works like the real thing. While the timer runs, every unit goes:</p>
+    <p><span class="pill p-gray">Dispatched</span> → <span class="pill p-cyan">Enroute</span> (ETA counts down) → <span class="pill p-green">On scene</span></p>
+    <ul>
+      <li><b>Your engine (★)</b> is enroute at dispatch.</li>
+      <li><b>Most other units</b> go enroute on their own within about 90 seconds.</li>
+      <li><b>Tankers stay Dispatched</b> until you say so. We all know tankers don't always show. Some scenarios have them scripted to go enroute at a set time.</li>
+    </ul>
+    <h3>Tap any unit to change it</h3>
+    <table>
+      <tr><th>Tap</th><th>What it does</th></tr>
+      <tr><td><b>Enroute now</b></td><td>Starts its ETA countdown from right now.</td></tr>
+      <tr><td><b>Delay +2 min</b></td><td>Adds 2 minutes to its ETA and marks it <span class="pill" style="color:var(--amber);border-color:var(--amber)">Delayed</span>. Tap again for more.</td></tr>
+      <tr><td><b>On scene</b></td><td>Puts it on scene now.</td></tr>
+      <tr><td><b>Out of service</b></td><td>Takes it off the call (<span class="pill p-red">OOS</span>).</td></tr>
+      <tr><td><b>Back to scenario default</b></td><td>Undoes your changes for that unit.</td></tr>
+    </table>
+    <p>On the photo stages, the box in the top left shows the <b>next unit due in</b>, so the officer always knows when help shows up.</p>
+
+    <h3>Reserve card</h3>
+    <p>Tap <b>✎</b> next to Standard / Reserve. No typing needed for most changes:</p>
+    <ul>
+      <li><b>★</b> sets who's first due.</li>
+      <li>Tap the <b>status</b> to mark a unit OOS or back in service.</li>
+      <li><b>− / +</b> moves the ETA a minute at a time.</li>
+      <li><b>+ Add a unit</b> pulls one from the standard card. <b>Start from standard card</b> copies the whole thing so you can just knock units out.</li>
+    </ul>
+    <p>Changes save on <b>that computer</b> for that call. To make them permanent for everyone, hit <b>Copy for scenario file</b> and send the text to whoever maintains FACTS.</p>
+  </section>
+
+  <section id="tools">
+    <h2>Instructor tools (top bar)</h2>
+    <table>
+      <tr><th>Button</th><th>Use it for</th></tr>
+      <tr><td><b>Aerial</b></td><td>Overhead view and lot notes: driveway, access, water. Good for the "where are you spotting" talk.</td></tr>
+      <tr><td><b>360°</b></td><td>Shows what the walk-around finds, side by side (A, B, C, D). Open it when the officer calls for a 360 or does one. The debrief records that it was asked for.</td></tr>
+      <tr><td><b>Injects</b></td><td>One-tap curveballs: a neighbor waving you down, no hydrant, fire extending, a unit delayed. The inject pops up as a radio banner across the top.</td></tr>
+      <tr><td><b>Debrief</b></td><td>Checklist for each seat, plus how long the run took, which card was used, and whether anyone opened the Caution tab or asked for the 360.</td></tr>
+      <tr><td><b>Comments → Expand</b></td><td>Makes the CAD comments take up most of the MDT screen. Updates drop in by themselves at set times, or tap <b>+ Drop next update</b>.</td></tr>
+      <tr><td><b>↺</b> and <b>Reset drill</b></td><td>↺ resets the clock and units. Reset drill (in Debrief) clears everything for the next crew.</td></tr>
+    </table>
+  </section>
+
+  <section id="tips">
+    <h2>Tips for a good drill</h2>
+    <ul>
+      <li><b>One seat at a time.</b> Put the Driver on the spot, then the Firefighter, then let the Officer tie it together. Rotate seats on the next run.</li>
+      <li><b>Run it twice.</b> Standard card first, then Reserve card with a tanker no-show. Same house, totally different problem.</li>
+      <li><b>Don't show the answers too early.</b> Let them commit, then tap the question.</li>
+      <li><b>Use the photo, not the description.</b> "Show description" on the photo stages reads the scene out in words. Leave it hidden unless the photo isn't loaded.</li>
+      <li><b>Short on time?</b> MDT plus the Apron alone is a solid 10-minute drill.</li>
+      <li><b>No internet at the station?</b> FACTS runs off a laptop or USB stick. Just open <code>index.html</code>.</li>
+    </ul>
+  </section>
+
+  <section id="add">
+    <h2>Adding scenarios and photos</h2>
+    <p>For whoever maintains FACTS. Each call lives in a folder named by its <b>incident number</b>, for example <code>scenarios/26-024116/</code>. Inside it are:</p>
+    <ul>
+      <li><code>scenario.js</code>: the address, run cards, MDT info, questions, injects and debrief items.</li>
+      <li>Photos named <code>turn</code>, <code>apron</code>, <code>arrival</code> and <code>aerial</code> (jpg or png).</li>
+    </ul>
+    <p>To add a call, copy the <code>_template</code> folder, fill it in, and add one line to <code>scenarios/index.js</code>. Full details are in <code>README.md</code> and <code>IMAGE-GUIDE.md</code> on GitHub.</p>
+    <p>To try a photo before saving it, drag it onto the photo screen. It shows for that session only.</p>
+  </section>
+
+  <section id="card">
+    <h2>Quick card</h2>
+    <div class="card">
+      <h3>Keyboard</h3>
+      <table>
+        <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Previous / next stage</td></tr>
+        <tr><td><kbd>Space</kbd></td><td>Start / pause the clock</td></tr>
+        <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>A</kbd></td><td>Questions for Officer / Driver / Firefighter / All</td></tr>
+        <tr><td><kbd>P</kbd></td><td>Hide or show the questions panel</td></tr>
+        <tr><td><kbd>Esc</kbd></td><td>Close any popup</td></tr>
+      </table>
+      <h3>Run order</h3>
+      <p>Pick call → pick card → Start → MDT questions → <kbd>→</kbd> Turn → Apron → Arrival → injects as needed → Debrief → Reset drill.</p>
+    </div>
+  </section>
+
+  <footer>FACTS — First Arriving Company Tactical Scenarios. This page prints cleanly if you want a paper copy for the apparatus bay.</footer>
+</main>
+</body>
+</html>
