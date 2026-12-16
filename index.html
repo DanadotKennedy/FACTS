@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FACTS — First Arriving Company Tactical Scenarios</title>
+  <meta name="claude:search" content="A fire service tabletop drill page for the first-due engine company. Instructors step a crew through a mock MDT screen and three scene photos while Officer, Driver and Firefighter prompts appear beside them. Dark dispatch-terminal look with run cards, timer, injects and a debrief checklist." />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- ======================= TOP BAR ======================= -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-tag"><span class="dot pulse"></span>FACTS</span>
+      <select id="scenarioPicker" class="picker" title="Pick a scenario"></select>
+    </div>
+
+    <nav class="seg" id="stageNav"></nav>
+
+    <div class="seg" id="cardNav">
+      <button data-card="standard" class="on">Standard</button>
+      <button data-card="reserve">Reserve</button>
+      <button id="btnEditReserve" class="ghost" title="Change the reserve card">✎</button>
+    </div>
+
+    <div class="tools">
+      <button data-open="modalAerial" class="tool sky">Aerial</button>
+      <button data-open="modal360" class="tool green">360°<span id="badge360" class="mini-dot hidden"></span></button>
+      <button data-open="modalInjects" class="tool amber">Injects</button>
+      <button data-open="modalDebrief" class="tool blue">Debrief</button>
+    </div>
+
+    <div class="timer">
+      <button id="btnTimerMode" class="timer-mode" title="Switch 45 s quick drill / 2:00 real time">45s</button>
+      <span id="timerDisplay" class="mono">00:45</span>
+      <button id="btnTimerStart" class="timer-go">Start</button>
+      <button id="btnTimerReset" class="timer-reset" title="Reset timer">↺</button>
+    </div>
+  </header>
+
+  <div id="injectBanner" class="inject-banner hidden">
+    <span class="inject-tag">Radio inject</span>
+    <span id="injectText"></span>
+    <button id="btnDismissInject">Dismiss ✕</button>
+  </div>
+
+  <!-- ======================= MAIN ======================= -->
+  <div class="layout">
+    <main class="stage-area">
+
+      <!-- Stage 0: MDT -->
+      <section id="mdtView" class="mdt">
+        <div class="mdt-status">
+          <span><span class="sq"></span><b>Mobile Enterprise</b></span>
+          <span>Sector: <b id="mdtDept"></b></span>
+          <span>Unit: <b id="mdtUnit" class="mono cyan"></b></span>
+          <span class="pill cyan">Status: Enroute</span>
+          <span id="mdtReserveFlag" class="pill amber hidden">⚠ Reserve card active</span>
+          <span class="mono right">INC # <b id="mdtInc"></b></span>
+        </div>
+
+        <div class="mdt-call">
+          <div class="call-strip">
+            <span class="call-type" id="mdtCallType"></span>
+            <span class="pill blue mono" id="mdtDeterminant"></span>
+            <span class="mono dim right" id="mdtDispatched"></span>
+          </div>
+          <div class="call-grid">
+            <div class="call-addr">
+              <div class="lbl">Address</div>
+              <div class="addr" id="mdtStreet"></div>
+              <div class="sub" id="mdtCity"></div>
+            </div>
+            <div class="call-info">
+              <div class="ci wide"><span class="lbl">Cross St.</span> <b id="mdtCross"></b><span class="mono dim right" id="mdtBox"></span></div>
+              <div class="ci"><div class="lbl">Alarm</div><b id="mdtAlarm"></b></div>
+              <div class="ci"><div class="lbl">Sector</div><b id="mdtSector"></b></div>
+              <div class="ci"><div class="lbl">Primary TAC</div><b id="mdtTac1" class="mono cyan"></b></div>
+              <div class="ci"><div class="lbl">Alt. TAC</div><b id="mdtTac2" class="mono"></b></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mdt-tabs">
+          <div class="tabbar" id="mdtTabbar">
+            <button data-tab="units" class="on">Units <span id="unitCount" class="count"></span></button>
+            <button data-tab="info">Info</button>
+            <button data-tab="caution" class="caution glow">⚠ Caution</button>
+            <button data-tab="priors">Priors <span id="priorCount" class="count gray"></span></button>
+            <button data-tab="caller">Caller</button>
+          </div>
+          <div class="tabbody">
+            <div data-panel="units"><div id="unitsGrid" class="units-grid"></div></div>
+            <div data-panel="info" class="hidden" id="panelInfo"></div>
+            <div data-panel="caution" class="hidden" id="panelCaution"></div>
+            <div data-panel="priors" class="hidden" id="panelPriors"></div>
+            <div data-panel="caller" class="hidden" id="panelCaller"></div>
+          </div>
+        </div>
+
+        <div class="cad">
+          <div class="cad-head">
+            <span>CAD Comments</span>
+            <button id="btnDropCad" class="chip">+ Drop next update</button>
+          </div>
+          <div id="cadList" class="cad-list mono"></div>
+        </div>
+      </section>
+
+      <!-- Stages 1-3: photo -->
+      <section id="photoView" class="photo hidden">
+        <img id="stageImg" alt="" class="hidden" />
+        <div id="stagePlaceholder" class="placeholder">
+          <div class="ph-card">
+            <div class="ph-title" id="phTitle"></div>
+            <div class="ph-file">Photo goes here: <code id="phFile"></code></div>
+            <p id="phCue" class="ph-cue"></p>
+            <label class="btn primary">Pick a photo to test<input type="file" accept="image/*" id="phInput" hidden /></label>
+            <div class="ph-hint">or drag a photo onto this screen</div>
+          </div>
+        </div>
+        <div class="hud">
+          <div class="hud-top">
+            <span class="pill cyanfill" id="hudStage"></span>
+            <span class="pill" id="hudCard"></span>
+            <span class="mono right" id="hudTimer"></span>
+          </div>
+          <div class="hud-title" id="hudTitle"></div>
+          <div class="hud-cue hidden" id="hudCue"></div>
+          <button class="hud-toggle" id="btnCue">Show description</button>
+        </div>
+        <button class="nav-arrow left" id="btnPrev" title="Previous (←)">‹</button>
+        <button class="nav-arrow right" id="btnNext" title="Next (→)">›</button>
+        <div id="dropOverlay" class="drop-overlay hidden">Drop photo for this stage</div>
+      </section>
+    </main>
+
+    <!-- ======================= POSITION PROMPTS ======================= -->
+    <aside id="promptPanel" class="prompts">
+      <div class="prompts-head">
+        <div class="seg small" id="positionNav"></div>
+        <button id="btnHidePanel" class="ghost" title="Hide prompts (P)">⇥</button>
+      </div>
+      <div class="prompts-stage" id="promptStageLabel"></div>
+      <div id="promptList" class="prompt-list"></div>
+      <div class="prompts-foot">Tap a question to show what a good answer covers.</div>
+    </aside>
+    <button id="btnShowPanel" class="show-panel hidden" title="Show prompts (P)">Prompts ⇤</button>
+  </div>
+
+  <!-- ======================= MODALS ======================= -->
+  <div id="modalAerial" class="modal hidden"><div class="modal-box wide">
+    <div class="modal-head"><span id="aerialHead">Aerial / Overhead</span><button data-close>✕</button></div>
+    <div class="modal-body aerial">
+      <div class="aerial-img">
+        <img id="aerialImg" alt="Aerial view" class="hidden" />
+        <div id="aerialPlaceholder" class="ph-card small">
+          <div>Aerial photo goes here: <code id="aerialFile"></code></div>
+          <label class="btn primary">Pick a photo to test<input type="file" accept="image/*" id="aerialInput" hidden /></label>
+        </div>
+      </div>
+      <div id="aerialNotes" class="aerial-notes"></div>
+    </div>
+  </div></div>
+
+  <div id="modal360" class="modal hidden"><div class="modal-box">
+    <div class="modal-head"><span><span class="pill green">360° completed</span> Walk-around findings</span><button data-close>✕</button></div>
+    <div class="modal-body" id="threeSixtyBody"></div>
+  </div></div>
+
+  <div id="modalInjects" class="modal hidden"><div class="modal-box">
+    <div class="modal-head"><span>Instructor injects (tap to broadcast)</span><button data-close>✕</button></div>
+    <div class="modal-body" id="injectList"></div>
+  </div></div>
+
+  <div id="modalDebrief" class="modal hidden"><div class="modal-box wide">
+    <div class="modal-head"><span>Debrief</span><button data-close>✕</button></div>
+    <div class="modal-body">
+      <div class="telemetry">
+        <div><div class="lbl">Elapsed</div><b id="dbElapsed" class="mono"></b></div>
+        <div><div class="lbl">Card</div><b id="dbCard"></b></div>
+        <div><div class="lbl">MDT caution / priors</div><b id="dbCaution"></b></div>
+        <div><div class="lbl">360°</div><b id="db360"></b></div>
+      </div>
+      <div id="debriefCols" class="debrief-cols"></div>
+    </div>
+    <div class="modal-foot">
+      <button id="btnResetDrill" class="btn danger">Reset drill</button>
+      <button data-close class="btn">Close</button>
+    </div>
+  </div></div>
+
+  <div id="modalReserve" class="modal hidden"><div class="modal-box wide">
+    <div class="modal-head"><span>Reserve card: <span id="reserveInc" class="mono"></span></span><button data-close>✕</button></div>
+    <div class="modal-body">
+      <div class="reserve-actions">
+        <button id="btnResFromStd" class="btn">Start from standard card</button>
+        <button id="btnResDefault" class="btn">Reset to scenario default</button>
+        <button id="btnResSort" class="btn">Sort by ETA</button>
+        <select id="resAddPick" class="picker"></select>
+      </div>
+      <div class="reserve-help">Tap ★ to set your first-due unit. Tap the status to mark a unit out of service. Use − / + to change the ETA by a minute.</div>
+      <div id="reserveRows" class="reserve-rows"></div>
+    </div>
+    <div class="modal-foot">
+      <span id="resSavedNote" class="dim">Saved on this computer.</span>
+      <button id="btnResCopy" class="btn" title="Copy the card as text to paste into scenario.js">Copy for scenario file</button>
+      <button id="btnResUse" class="btn primary">Use reserve card</button>
+    </div>
+  </div></div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Engine first, then data. Scenario files load on demand. -->
+  <script src="app.js"></script>
+  <script src="data/positions.js"></script>
+  <script src="scenarios/index.js"></script>
+  <script>FACTS.start();</script>
+</body>
+</html>
