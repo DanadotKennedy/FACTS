@@ -16,6 +16,7 @@ Open `index.html` (double-click works, so does GitHub Pages). Pick the scenario 
 
 - **Prompts:** tap a question to show what a good answer covers. Prompts marked "This address" come from the scenario; the rest are generic and show on every scenario.
 - **Timer:** tap `45s` to switch to a `2:00` real-time drill. CAD updates drop in automatically at the time set in the scenario.
+- **Live units:** when the timer runs, units go Dispatched → Enroute → On scene and their ETAs count down. Most units go enroute on their own within 90 s of dispatch; tankers stay Dispatched until you tap them (or the scenario scripts them with `{ enroute: 150 }`). Tap any unit for Enroute now / Delay +2 min / On scene / Out of service. On the photo stages, the top-left box shows the next unit due in.
 - **Run cards:** Standard / Reserve at the top. ✎ opens the reserve editor: tap ★ for first due, tap the status for OOS, − / + for ETA. Changes save on that computer, per incident. "Copy for scenario file" gives you text to paste into `scenario.js` to make it permanent for everyone.
 - **Injects, 360°, Aerial, Debrief** are in the top bar. The debrief shows whether the crew opened the Caution tab and asked for the 360.
 - **Share a scenario directly:** add `?inc=26-024116` to the page link.

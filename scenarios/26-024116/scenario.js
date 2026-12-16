@@ -32,13 +32,20 @@ FACTS.scenario({
 
   /* Run cards. "standard" is fixed. "reserve" is the default reserve card;
      instructors can change it on screen (saved on that computer).
-     firstDue: true marks your company. Tankers are detected from the role. */
+     firstDue: true marks your company. Tankers are detected from the role.
+
+     When units go enroute (the ETA then counts down on the drill timer):
+       - your first-due unit: right away
+       - other units: on their own, 15–90 s after dispatch
+       - tankers: they stay "Dispatched" until the instructor taps them
+     To script a unit, add { enroute: 150 } (seconds after dispatch), or
+     { enroute: false } to make any unit wait for the instructor. */
   runCards: {
     standard: [
       ['FFE1',   '1st Due Engine', '02:00', 'Enroute', { firstDue: true }],
       ['FFE3',   'Engine',         '06:00'],
       ['FFFA6',  'Tanker',    '07:00'],
-      ['FFTA7',  'Tanker',         '07:00'],
+      ['FFTA7',  'Tanker',         '07:00', 'Enroute', { enroute: 150 }],
       ['FFC1',   'Chief 1',        '05:00'],
       ['FFC2',   'Chief 2',        '06:00'],
       ['CFE6',   'Engine',         '08:00'],
