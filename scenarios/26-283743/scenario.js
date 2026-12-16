@@ -42,14 +42,14 @@ FACTS.scenario({
      No tankers on this card, so every unit goes enroute on its own. */
   runCards: {
     standard: [
-      ['FFE3',   '1st Due Engine', '04:00', 'Enroute', { firstDue: true }],
+      ['FFE3',   '1st Due Engine', '01:00', 'Enroute', { firstDue: true }],
       ['FFE1',   'Engine',         '06:00'],
-      ['FVE2',   'Engine',         '07:00'],
-      ['FVL2',   'Ladder',         '08:00'],
-      ['FVE1',   'Engine',         '09:00'],
-      ['FVR1',   'Rescue',         '09:00'],
-      ['FVBAT1', 'Battalion',      '10:00'],
-      ['GFL5',   'Ladder',         '12:00']
+      ['FVE2',   'Engine',         '06:00'],
+      ['FVL2',   'Ladder',         '06:00'],
+      ['FVE1',   'Engine',         '14:00'],
+      ['FVR1',   'Rescue',         '14:00'],
+      ['FVBAT1', 'Battalion',      '12:00'],
+      ['GFL5',   'Ladder',         '5:00']
     ],
     // GUESS: FFE3 out of service, FFE1 moves up to first due.
     reserve: [
@@ -66,7 +66,7 @@ FACTS.scenario({
 
   // GUESS: typical south-Raleigh subdivision house.
   premise: {
-    summary: 'Two-story wood-frame single-family home in a subdivision (built mid-2000s), attached 2-car garage, lightweight engineered floor and roof trusses, vinyl siding. Hydrant at the corner. Power and cable service drop on Side B. (Details are a scenario guess.)',
+    summary: 'Two-story wood-frame single-family home in a subdivision (built mid-2000s), attached 2-car garage, lightweight engineered floor and roof trusses, vinyl siding. Hydrant at the corner.',
     facts: [
       ['Construction', 'Type V, lightweight trusses', 'warn'],
       ['Stories', '2, no basement'],
@@ -110,7 +110,7 @@ FACTS.scenario({
     },
     arrival: {
       title: 'Close-Up Arrival: committed',
-      cue: 'Thin light-gray smoke wisping from the ridge vent, hard to see in the rain. Scorch mark on the siding by the service drop on Side B.'
+      cue: 'Thin light-gray smoke wisping from the ridge vent, hard to see in the rain.'
     }
   },
 
