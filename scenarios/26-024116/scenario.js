@@ -8,7 +8,7 @@
    ========================================================================= */
 FACTS.scenario({
   incident: '26-024116',
-  title: 'Residential Garage Fire',
+  title: 'Residential Structure Fire',
   department: 'Fairview Fire',
 
   dispatch: {
@@ -17,7 +17,7 @@ FACTS.scenario({
     time: '19:26:10',
     alarm: 1,
     distance: '~2 min from Station 1',
-    primaryTac: 'FD OPS1',
+    primaryTac: 'FD TAC17',
     altTac: 'FD OPS2'
   },
 
@@ -37,7 +37,7 @@ FACTS.scenario({
     standard: [
       ['FFE1',   '1st Due Engine', '02:00', 'Enroute', { firstDue: true }],
       ['FFE3',   'Engine',         '06:00'],
-      ['FFFA6',  'Fire Attack',    '07:00'],
+      ['FFFA6',  'Tanker',    '07:00'],
       ['FFTA7',  'Tanker',         '07:00'],
       ['FFC1',   'Chief 1',        '05:00'],
       ['FFC2',   'Chief 2',        '06:00'],
