@@ -31,6 +31,8 @@ FACTS.scenario({
   },
 
   // [unit, role, ETA, status, { firstDue: true }]  Status is 'Enroute' or 'OOS'.
+  // ETA = travel time. Units go enroute 15–90 s after dispatch; tankers wait for
+  // the instructor. Script one with { enroute: 150 } (seconds) or { enroute: false }.
   runCards: {
     standard: [
       ['FFE1', '1st Due Engine', '03:00', 'Enroute', { firstDue: true }],

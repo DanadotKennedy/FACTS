@@ -54,7 +54,7 @@
           <span><span class="sq"></span><b>Mobile Enterprise</b></span>
           <span>Sector: <b id="mdtDept"></b></span>
           <span>Unit: <b id="mdtUnit" class="mono cyan"></b></span>
-          <span class="pill cyan">Status: Enroute</span>
+          <span class="pill cyan" id="mdtStatus">Status: Enroute</span>
           <span id="mdtReserveFlag" class="pill amber hidden">⚠ Reserve card active</span>
           <span class="mono right">INC # <b id="mdtInc"></b></span>
         </div>
@@ -90,7 +90,7 @@
             <button data-tab="caller">Caller</button>
           </div>
           <div class="tabbody">
-            <div data-panel="units"><div id="unitsGrid" class="units-grid"></div></div>
+            <div data-panel="units"><div id="unitsGrid" class="units-grid"></div><div class="units-hint">Units go enroute and count down while the timer runs. Tap a unit to change its status.</div></div>
             <div data-panel="info" class="hidden" id="panelInfo"></div>
             <div data-panel="caution" class="hidden" id="panelCaution"></div>
             <div data-panel="priors" class="hidden" id="panelPriors"></div>
@@ -129,6 +129,7 @@
             <span class="mono right" id="hudTimer"></span>
           </div>
           <div class="hud-title" id="hudTitle"></div>
+          <div class="hud-next mono" id="hudNext"></div>
           <div class="hud-cue hidden" id="hudCue"></div>
           <button class="hud-toggle" id="btnCue">Show description</button>
         </div>
@@ -211,6 +212,15 @@
       <button id="btnResUse" class="btn primary">Use reserve card</button>
     </div>
   </div></div>
+
+  <div id="unitMenu" class="unit-menu hidden">
+    <div class="um-head" id="unitMenuName"></div>
+    <button data-uact="enroute">Enroute now</button>
+    <button data-uact="delay">Delay +2 min</button>
+    <button data-uact="onscene">On scene</button>
+    <button data-uact="oos">Out of service</button>
+    <button data-uact="reset" class="um-reset">Back to scenario default</button>
+  </div>
 
   <div id="toast" class="toast hidden"></div>
 

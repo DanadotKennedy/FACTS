@@ -89,7 +89,10 @@
       eta: u.eta || '--:--',
       status: (u.status || 'Enroute'),
       firstDue: !!u.firstDue,
-      tanker: u.tanker != null ? !!u.tanker : /tanker|tender/i.test(role)
+      tanker: u.tanker != null ? !!u.tanker : /tanker|tender/i.test(role),
+      // enroute: seconds after dispatch the unit goes enroute,
+      // or false = waits for the instructor. Left out = automatic default.
+      ...(u.enroute != null ? { enroute: u.enroute } : {})
     };
   }
   const clone = o => JSON.parse(JSON.stringify(o));
@@ -305,16 +308,32 @@
     const fd = list.find(u => u.firstDue && u.status.toUpperCase() !== 'OOS') || list[0];
     $('mdtUnit').textContent = fd ? fd.unit : '';
     show($('mdtReserveFlag'), S.card === 'reserve');
+    if (!S.live) S.live = {};
+    list.forEach(u => { if (!S.live[u.unit]) S.live[u.unit] = { start: defaultEnroute(u), delay: 0, forced: null }; });
+    const LABEL = { dispatched: 'Dispatched', enroute: 'Enroute', onscene: 'On scene', oos: 'OOS' };
+    const COLOR = { dispatched: 'gray', enroute: 'cyan', onscene: 'green', oos: 'red' };
     $('unitsGrid').innerHTML = list.map(u => {
-      const oos = u.status.toUpperCase() === 'OOS';
-      const cls = oos ? 'oos' : u.firstDue ? 'first' : u.tanker ? 'tanker' : '';
-      return `<div class="unit ${cls}">
+      const st = unitState(u);
+      const cls = [st.s === 'oos' ? 'oos' : u.firstDue ? 'first' : u.tanker ? 'tanker' : '',
+                   st.s === 'onscene' ? 'arrived' : ''].join(' ');
+      const eta = st.s === 'enroute' ? (st.left == null ? '--:--' : fmt(st.left))
+                : st.s === 'dispatched' ? (st.eta == null ? '--:--' : fmt(st.eta))
+                : st.s === 'onscene' ? '00:00' : '--:--';
+      return `<button class="unit ${cls}" data-unit="${esc(u.unit)}" title="Tap to change this unit's status">
         <span class="u-name">${u.firstDue ? '★ ' : ''}${esc(u.unit)}</span>
         <span class="u-role">${esc(u.role)}</span>
-        <span class="u-eta mono">ETA ${esc(oos ? '--:--' : u.eta)}</span>
-        <span class="u-status ${oos ? 'red' : 'cyan'}">${oos ? 'OOS' : esc(u.status)}</span>
-      </div>`;
+        ${st.delayed ? '<span class="u-flag">Delayed</span>' : ''}
+        <span class="u-eta mono ${st.s === 'dispatched' ? 'dim' : ''}">ETA ${eta}</span>
+        <span class="u-status ${COLOR[st.s]}">${LABEL[st.s]}</span>
+      </button>`;
     }).join('');
+    if (fd) {
+      const fs = unitState(fd).s;
+      $('mdtStatus').textContent = 'Status: ' + ({ dispatched: 'Dispatched', enroute: 'Enroute', onscene: 'On scene', oos: 'OOS' })[fs];
+      $('mdtStatus').className = 'pill ' + (fs === 'onscene' ? 'green' : 'cyan');
+    }
+    const nx = nextArrival();
+    $('hudNext').textContent = nx ? 'Next in: ' + nx.u.unit + ' ' + fmt(nx.left) : '';
     document.querySelectorAll('#cardNav [data-card]').forEach(b =>
       b.classList.toggle('on', b.dataset.card === S.card));
     const hc = $('hudCard');
@@ -322,7 +341,86 @@
     hc.className = 'pill ' + (S.card === 'standard' ? 'blue' : 'amber');
   }
 
-  function setCard(mode) { S.card = mode; renderUnits(); }
+  function setCard(mode) { S.card = mode; initLive(); renderUnits(); }
+
+  // ---------------------------------------------------------------------
+  // Live unit status on the drill clock
+  //   Dispatched -> Enroute (at its enroute time) -> On scene (ETA reaches 0)
+  // ---------------------------------------------------------------------
+  const isOOS = u => (u.status || '').toUpperCase() === 'OOS';
+  const hash = s => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+
+  function defaultEnroute(u) {
+    if (isOOS(u)) return null;
+    if (u.enroute === false) return null;              // instructor marks it
+    if (typeof u.enroute === 'number') return u.enroute;
+    if (u.firstDue) return 0;                          // that's us
+    if (u.tanker) return null;                         // tankers: not reliable
+    return 15 + (hash(u.unit) % 76);                   // 15–90 s after dispatch
+  }
+
+  function initLive() {
+    S.live = {};
+    activeCard().forEach(u => { S.live[u.unit] = { start: defaultEnroute(u), delay: 0, forced: null }; });
+  }
+
+  function unitState(u) {
+    const L = S.live[u.unit] || { start: null, delay: 0, forced: null };
+    const t = S.timer.elapsed;
+    if (L.forced === 'oos' || (isOOS(u) && L.forced == null)) return { s: 'oos' };
+    if (L.forced === 'onscene') return { s: 'onscene' };
+    const travel = etaToMin(u.eta) === 999 ? null : Math.round(etaToMin(u.eta) * 60);
+    const total = travel == null ? null : travel + L.delay;
+    if (L.start == null || t < L.start) return { s: 'dispatched', eta: total, delayed: L.delay > 0, manual: L.start == null };
+    if (total == null) return { s: 'enroute', left: null, delayed: L.delay > 0 };
+    const left = L.start + total - t;
+    return left <= 0 ? { s: 'onscene' } : { s: 'enroute', left, delayed: L.delay > 0 };
+  }
+
+  function unitAction(name, act) {
+    const L = S.live[name];
+    if (!L) return;
+    const t = S.timer.elapsed;
+    const st = unitState(activeCard().find(u => u.unit === name));
+    switch (act) {
+      case 'enroute':
+        L.forced = null;
+        if (st.s !== 'enroute') L.start = t;
+        break;
+      case 'delay': L.delay += 120; if (L.forced === 'onscene') L.forced = null; break;
+      case 'onscene': L.forced = 'onscene'; break;
+      case 'oos': L.forced = 'oos'; break;
+      case 'reset': {
+        const u = activeCard().find(x => x.unit === name);
+        S.live[name] = { start: defaultEnroute(u), delay: 0, forced: null };
+        break;
+      }
+    }
+    closeUnitMenu();
+    renderUnits();
+  }
+
+  function openUnitMenu(name, anchor) {
+    const m = $('unitMenu');
+    $('unitMenuName').textContent = name;
+    m.dataset.unit = name;
+    show(m, true);
+    const r = anchor.getBoundingClientRect();
+    const w = m.offsetWidth, h = m.offsetHeight;
+    m.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px';
+    m.style.top = (r.bottom + h + 8 < innerHeight ? r.bottom + 4 : r.top - h - 4) + 'px';
+  }
+  function closeUnitMenu() { show($('unitMenu'), false); }
+
+  function nextArrival() {
+    let best = null;
+    activeCard().forEach(u => {
+      if (u.firstDue) return;
+      const st = unitState(u);
+      if (st.s === 'enroute' && st.left != null && (!best || st.left < best.left)) best = { u, left: st.left };
+    });
+    return best;
+  }
 
   // ---------------------------------------------------------------------
   // Reserve editor (tap-based, minimal typing)
@@ -393,7 +491,10 @@
   function reserveCopyText() {
     const pad = (s, n) => (s + ',').padEnd(n);
     const lines = S.reserve.map(u => {
-      const extra = u.firstDue ? ", { firstDue: true }" : '';
+      const opts = [];
+      if (u.firstDue) opts.push('firstDue: true');
+      if (u.enroute != null) opts.push('enroute: ' + u.enroute);
+      const extra = opts.length ? ', { ' + opts.join(', ') + ' }' : '';
       return `      [${pad(`'${u.unit}'`, 10)}${pad(`'${u.role}'`, 32)}'${u.eta}', '${u.status}'${extra}]`;
     });
     return '    reserve: [\n' + lines.join(',\n') + '\n    ]';
@@ -572,6 +673,7 @@
           if (c.at != null && t.elapsed === c.at && !S.cadShown.has(i)) { S.cadShown.add(i); renderCad(); if (S.stage !== 0) toast('New CAD comment on the MDT'); }
         });
         updateTimer();
+        renderUnits();
       }, 1000);
     }
     updateTimer();
@@ -581,6 +683,7 @@
     clearInterval(t.id);
     t.running = false; t.left = t.total; t.elapsed = 0;
     updateTimer();
+    if (S.sc) renderUnits();
   }
 
   // ---------------------------------------------------------------------
@@ -621,6 +724,8 @@
 
   function resetDrill(silent) {
     resetTimer();
+    if (S.sc) initLive();
+    closeUnitMenu();
     S.cadShown = new Set();
     S.seen = { caution: false, priors: false, threeSixty: false };
     S.debrief = new Set();
@@ -655,6 +760,7 @@
 
     document.addEventListener('click', e => {
       const t = e.target.closest('button, [data-close]');
+      if (!e.target.closest('#unitMenu')) closeUnitMenu();
       if (!t) {
         if (e.target.classList.contains('modal')) closeModals();
         return;
@@ -672,6 +778,8 @@
         t.classList.toggle('open');
         return;
       }
+      if (d.unit) return openUnitMenu(d.unit, t);
+      if (d.uact) return unitAction($('unitMenu').dataset.unit, d.uact);
       if (d.act) {
         const row = t.closest('[data-row]');
         if (row) return reserveRowAction(+row.dataset.row, d.act);
@@ -765,7 +873,7 @@
       }
       const posKeys = Object.keys(S.positions);
       switch (e.key) {
-        case 'Escape': closeModals(); break;
+        case 'Escape': closeModals(); closeUnitMenu(); break;
         case 'ArrowRight': e.preventDefault(); setStage(S.stage + 1); break;
         case 'ArrowLeft': e.preventDefault(); setStage(S.stage - 1); break;
         case ' ': e.preventDefault(); toggleTimer(); break;
