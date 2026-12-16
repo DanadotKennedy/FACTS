@@ -45,6 +45,7 @@
     cadShown: new Set(),
     fired: new Map(),       // call change index -> seconds when fired
     cancelLog: new Map(),   // call change index -> units it cancelled
+    addLog: new Map(),      // call change index -> units it actually added
     added: [],              // units added by upgrades
     seen: { caution: false, priors: false, threeSixty: false },
     debrief: new Set(),
@@ -615,10 +616,10 @@
     changes().forEach((c, i) => {
       if (!S.fired || !S.fired.has(i)) return;
       const t = S.fired.get(i);
-      const add = unitNames(c.addUnits);
+      const add = S.addLog.get(i) || [];
       const can = S.cancelLog.get(i) || [];
       items.push({ sec: t, cls: isDown(c) ? 'downgraded' : 'upgraded', time: clockAt(t), from: 'DISPATCH',
-        text: (c.cad || ('Call type changed to ' + (c.callType || c.label) + '.')) +
+        text: (c.cad || (c.callType ? 'Call type changed to ' + c.callType + '.' : c.label + '.')) +
           (add.length ? ' Adding ' + add.join(', ') + '.' : '') + (can.length ? ' Cancel ' + can.join(', ') + '.' : '') });
     });
     // Newest first, by the time shown (falls back to drill seconds)
@@ -766,8 +767,11 @@
     if (!c || S.fired.has(i)) return;
     const t = S.timer.elapsed;
     S.fired.set(i, t);
+    const onCall = new Set(activeCard().filter(u => !['cancelled'].includes(unitState(u).s)).map(u => u.unit));
+    const addedNow = [];
     (c.addUnits || []).forEach(x => {
       const u = normUnit(x);
+      if (!onCall.has(u.unit)) addedNow.push(u.unit);
       if (!S.added.some(a => a.unit === u.unit)) S.added.push({ ...u, _base: t, _added: true });
       // Re-dispatching a unit that was cancelled earlier
       if (S.live[u.unit] && S.live[u.unit].forced === 'cancelled') S.live[u.unit] = { start: defaultEnroute({ ...u, _base: t }), delay: 0, forced: null };
@@ -784,13 +788,14 @@
       cancelled.push(u.unit);
     });
     S.cancelLog.set(i, cancelled);
+    S.addLog.set(i, addedNow);
     renderCallType();
     const strip = $('mdtCallType');
-    strip.classList.remove('flash'); void strip.offsetWidth; strip.classList.add('flash');
+    if (c.callType) { strip.classList.remove('flash'); void strip.offsetWidth; strip.classList.add('flash'); }
     renderCad(); renderUnits(); renderInjects();
     document.querySelector('.inject-tag').textContent = 'Dispatch';
-    const add = unitNames(c.addUnits);
-    $('injectText').textContent = 'Call changed to ' + (c.callType || c.label) +
+    const add = addedNow;
+    $('injectText').textContent = (c.callType ? 'Call changed to ' + c.callType : c.label) +
       (add.length ? ' • ' + add.length + ' more units dispatched' : '') +
       (cancelled.length ? ' • ' + cancelled.length + ' units cancelled' : '');
     show($('injectBanner'), true);
@@ -835,6 +840,7 @@
   function resetDrill(silent) {
     S.fired = new Map();
     S.cancelLog = new Map();
+    S.addLog = new Map();
     S.added = [];
     resetTimer();
     if (S.sc) { initLive(); renderCallType(); renderInjects(); }
