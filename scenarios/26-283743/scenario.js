@@ -165,6 +165,21 @@ FACTS.scenario({
     ['Power', 'Arcing and sparks at the meter base on Side B. Utility company ETA 45 minutes.']
   ],
 
+  /* Incident upgrade. Fire it from Injects when the crew finds fire in the
+     attic, or add at: 180 to fire it by itself. Units are GUESSES. */
+  upgrades: [
+    {
+      label: 'Working Fire',
+      callType: 'Structure Fire Residential - Working',
+      cad: 'FFE3 confirms fire in the attic, Chase Hill Command. Working fire dispatch.',
+      addUnits: [
+        ['GFE3',   'Engine (RIT)', '11:00'],
+        ['FVE3',   'Engine',       '10:00'],
+        ['WCEMS3', 'EMS',          '09:00']
+      ]
+    }
+  ],
+
   // GUESS
   debrief: {
     officer: [

@@ -87,5 +87,13 @@ FACTS.scenario({
     // ['Short name', 'What the instructor reads out']
   ],
 
+  // Optional mid-incident upgrades (call type change + more units).
+  // Fired from Injects with one tap, or by itself at "at" seconds.
+  upgrades: [
+    // { label: 'Working Fire', callType: 'Structure Fire Residential - Working',
+    //   cad: 'Working fire dispatch.', at: 180,
+    //   addUnits: [['CFE2', 'Engine (RIT)', '10:00'], ['EMS1', 'EMS', '08:00']] }
+  ],
+
   debrief: { officer: [], driver: [], firefighter: [] }
 });

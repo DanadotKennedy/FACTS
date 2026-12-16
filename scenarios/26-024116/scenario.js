@@ -174,6 +174,23 @@ FACTS.scenario({
     ['Reserve curveball', 'Next-due engine delayed 4 minutes by a train crossing.']
   ],
 
+  /* Incident upgrades. The Scenario Master fires one from Injects, or add
+     at: 180 to fire it by itself 3:00 into the drill. Added units go
+     enroute 15–90 s after the upgrade (tankers wait for a tap).
+     Units below are GUESSES: swap in your real working-fire assignment. */
+  upgrades: [
+    {
+      label: 'Working Fire',
+      callType: 'Structure Fire Residential - Working',
+      cad: 'FFE1 reports working fire, Mountainbrook Command. Working fire dispatch.',
+      addUnits: [
+        ['CFE2',   'Engine (RIT)', '10:00'],
+        ['WCEMS1', 'EMS',          '08:00'],
+        ['CFTA2',  'Tanker',       '12:00']
+      ]
+    }
+  ],
+
   /* Debrief items for this address, added to the generic ones. */
   debrief: {
     officer: [

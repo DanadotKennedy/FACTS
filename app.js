@@ -43,6 +43,8 @@
     revealed: new Set(),
     photos: {},             // slot -> url that loaded (or blob url)
     cadShown: new Set(),
+    fired: new Map(),       // upgrade index -> seconds when fired
+    added: [],              // units added by upgrades
     seen: { caution: false, priors: false, threeSixty: false },
     debrief: new Set(),
     cueOpen: false,
@@ -219,9 +221,7 @@
     document.title = 'FACTS — ' + (a.street || sc.incident);
     $('mdtDept').textContent = sc.department || '';
     $('mdtInc').textContent = sc.incident;
-    $('mdtCallType').textContent = d.callType || 'Incident';
-    $('mdtDeterminant').textContent = d.determinant || '';
-    show($('mdtDeterminant'), !!d.determinant);
+    renderCallType();
     $('mdtDispatched').textContent = 'Dispatched: ' + (d.time || '') + (d.distance ? ' • ' + d.distance : '');
     $('mdtStreet').textContent = a.street || '';
     $('mdtCity').innerHTML = esc(a.city || '') +
@@ -287,9 +287,7 @@
       `<div class="card"><div class="card-head green-t">Side ${k}: ${sides[k]}</div><p>${esc(t[k] || 'Nothing reported.')}</p></div>`).join('')}</div>`;
 
     // Injects
-    $('injectList').innerHTML = (sc.injects || []).map((inj, i) =>
-      `<button class="inject" data-inject="${i}"><b>${i + 1}. ${esc(inj[0])}</b><span>${esc(inj[1])}</span></button>`).join('') ||
-      '<div class="dim">No injects in this scenario.</div>';
+    renderInjects();
 
     renderUnits();
     renderCad();
@@ -300,7 +298,11 @@
   // ---------------------------------------------------------------------
   // Units / run cards
   // ---------------------------------------------------------------------
-  const activeCard = () => S.card === 'standard' ? S.sc.runCards.standard : S.reserve;
+  const activeCard = () => {
+    const base = S.card === 'standard' ? S.sc.runCards.standard : S.reserve;
+    const have = new Set(base.map(u => u.unit));
+    return base.concat((S.added || []).filter(u => !have.has(u.unit)));
+  };
 
   function renderUnits() {
     const list = activeCard();
@@ -351,12 +353,13 @@
   const hash = s => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
   function defaultEnroute(u) {
+    const base = u._base || 0;                         // upgrade units: from the upgrade
     if (isOOS(u)) return null;
     if (u.enroute === false) return null;              // instructor marks it
-    if (typeof u.enroute === 'number') return u.enroute;
-    if (u.firstDue) return 0;                          // that's us
+    if (typeof u.enroute === 'number') return base + u.enroute;
+    if (u.firstDue) return base;                       // that's us
     if (u.tanker) return null;                         // tankers: not reliable
-    return 15 + (hash(u.unit) % 76);                   // 15–90 s after dispatch
+    return base + 15 + (hash(u.unit) % 76);            // 15–90 s after dispatch
   }
 
   function initLive() {
@@ -605,11 +608,19 @@
   // ---------------------------------------------------------------------
   function renderCad() {
     const cad = S.sc.cad || [];
-    const items = cad.map((c, i) => ({ ...c, i }))
-      .filter(c => c.at == null || S.cadShown.has(c.i))
-      .reverse();
+    const items = cad.map((c, i) => ({ ...c, i, sec: c.at || 0, cls: c.at != null ? 'update' : '' }))
+      .filter(c => c.at == null || S.cadShown.has(c.i));
+    (S.sc.upgrades || []).forEach((u, i) => {
+      if (!S.fired || !S.fired.has(i)) return;
+      const t = S.fired.get(i);
+      const units = (u.addUnits || []).map(x => (Array.isArray(x) ? x[0] : x.unit));
+      items.push({ sec: t, cls: 'upgraded', time: clockAt(t), from: 'UPGRADE',
+        text: (u.cad || ('Incident upgraded to ' + (u.callType || u.label) + '.')) + (units.length ? ' Adding ' + units.join(', ') + '.' : '') });
+    });
+    // Newest first, by the time shown (falls back to drill seconds)
+    items.sort((x, y) => (y.time || '').localeCompare(x.time || '') || y.sec - x.sec || (y.i || 0) - (x.i || 0));
     $('cadList').innerHTML = items.map(c =>
-      `<div class="cad-row ${c.at != null ? 'update' : ''}"><span class="dim">${esc(c.time || '')}</span><b>${esc(c.from || '')}</b><span>${esc(c.text)}</span></div>`
+      `<div class="cad-row ${c.cls}"><span class="dim">${esc(c.time || '')}</span><b>${esc(c.from || '')}</b><span>${esc(c.text)}</span></div>`
     ).join('');
     const pending = cad.some((c, i) => c.at != null && !S.cadShown.has(i));
     const btn = $('btnDropCad');
@@ -672,6 +683,9 @@
         (S.sc.cad || []).forEach((c, i) => {
           if (c.at != null && t.elapsed === c.at && !S.cadShown.has(i)) { S.cadShown.add(i); renderCad(); if (S.stage !== 0) toast('New CAD comment on the MDT'); }
         });
+        (S.sc.upgrades || []).forEach((u, i) => {
+          if (u.at != null && t.elapsed >= u.at && !S.fired.has(i)) fireUpgrade(i);
+        });
         updateTimer();
         renderUnits();
       }, 1000);
@@ -687,11 +701,73 @@
   }
 
   // ---------------------------------------------------------------------
-  // Injects
+  // Injects & incident upgrades
   // ---------------------------------------------------------------------
+  function renderInjects() {
+    const sc = S.sc;
+    const ups = sc.upgrades || [];
+    const upHtml = ups.length ? `<div class="inj-sec">Upgrade the incident</div>` + ups.map((u, i) => {
+      const f = S.fired && S.fired.get(i);
+      const n = (u.addUnits || []).length;
+      return `<button class="inject upgrade ${f != null ? 'done' : ''}" data-upgrade="${i}" ${f != null ? 'disabled' : ''}>
+        <b>${f != null ? '✓ ' : '⇧ '}${esc(u.label || u.callType)}</b>
+        <span>${esc(u.callType || '')}${n ? ` • adds ${n} unit${n > 1 ? 's' : ''}: ${esc((u.addUnits || []).map(x => (Array.isArray(x) ? x[0] : x.unit)).join(', '))}` : ''}</span>
+        <span class="dim small">${f != null ? 'Fired at ' + fmt(f) : u.at != null ? 'Fires by itself at ' + fmt(u.at) + ', or tap now' : 'Tap to fire'}</span>
+      </button>`;
+    }).join('') + `<div class="inj-sec">Injects</div>` : '';
+    $('injectList').innerHTML = upHtml + ((sc.injects || []).map((inj, i) =>
+      `<button class="inject" data-inject="${i}"><b>${i + 1}. ${esc(inj[0])}</b><span>${esc(inj[1])}</span></button>`).join('') ||
+      '<div class="dim">No injects in this scenario.</div>');
+  }
+
+  function currentCall() {
+    const d = S.sc.dispatch || {};
+    let call = { callType: d.callType, determinant: d.determinant };
+    (S.sc.upgrades || []).forEach((u, i) => {
+      if (S.fired && S.fired.has(i)) call = { callType: u.callType || call.callType, determinant: u.determinant != null ? u.determinant : call.determinant };
+    });
+    return call;
+  }
+  function renderCallType() {
+    const c = currentCall();
+    $('mdtCallType').textContent = c.callType || 'Incident';
+    $('mdtDeterminant').textContent = c.determinant || '';
+    show($('mdtDeterminant'), !!c.determinant);
+  }
+
+  // Wall-clock time on the incident: dispatch time + seconds elapsed
+  function clockAt(sec) {
+    const m = /^(\d+):(\d+)(?::(\d+))?$/.exec((S.sc.dispatch || {}).time || '');
+    if (!m) return fmt(sec);
+    let s = (+m[1]) * 3600 + (+m[2]) * 60 + (+(m[3] || 0)) + sec;
+    s = ((s % 86400) + 86400) % 86400;
+    return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(v => String(v).padStart(2, '0')).join(':');
+  }
+
+  function fireUpgrade(i) {
+    const up = (S.sc.upgrades || [])[i];
+    if (!up || S.fired.has(i)) return;
+    const t = S.timer.elapsed;
+    S.fired.set(i, t);
+    (up.addUnits || []).forEach(x => {
+      const u = normUnit(x);
+      if (!S.added.some(a => a.unit === u.unit)) S.added.push({ ...u, _base: t, _added: true });
+    });
+    renderCallType();
+    const strip = $('mdtCallType');
+    strip.classList.remove('flash'); void strip.offsetWidth; strip.classList.add('flash');
+    renderCad(); renderUnits(); renderInjects();
+    document.querySelector('.inject-tag').textContent = 'Upgrade';
+    $('injectText').textContent = 'Incident upgraded: ' + (up.label || up.callType) +
+      ((up.addUnits || []).length ? ' • ' + up.addUnits.length + ' more units dispatched' : '');
+    show($('injectBanner'), true);
+    closeModals();
+  }
+
   function fireInject(i) {
     const inj = (S.sc.injects || [])[i];
     if (!inj) return;
+    document.querySelector('.inject-tag').textContent = 'Radio inject';
     $('injectText').textContent = inj[0] + ': ' + inj[1];
     show($('injectBanner'), true);
     closeModals();
@@ -724,8 +800,10 @@
   }
 
   function resetDrill(silent) {
+    S.fired = new Map();
+    S.added = [];
     resetTimer();
-    if (S.sc) initLive();
+    if (S.sc) { initLive(); renderCallType(); renderInjects(); }
     closeUnitMenu();
     S.cadShown = new Set();
     S.seen = { caution: false, priors: false, threeSixty: false };
@@ -774,6 +852,7 @@
       if (d.open) return d.open === 'modalDebrief' ? openDebrief() : openModal(d.open);
       if (d.close != null) return closeModals();
       if (d.inject != null) return fireInject(+d.inject);
+      if (d.upgrade != null) return fireUpgrade(+d.upgrade);
       if (d.prompt) {
         S.revealed.has(d.prompt) ? S.revealed.delete(d.prompt) : S.revealed.add(d.prompt);
         t.classList.toggle('open');

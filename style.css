@@ -291,3 +291,14 @@ a.tool { color: #cbd5e1; text-decoration: none; }
   .rrow .status, .rrow .row-tools { grid-column: span 2; }
 }
 .units-hint { font-size: 11px; color: var(--mute); margin-top: 6px; }
+
+/* incident upgrades */
+.inj-sec { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); margin: 4px 0 8px; }
+.inject.upgrade { border-color: rgba(239,68,68,.5); background: rgba(127,29,29,.25); }
+.inject.upgrade b { color: #fca5a5; }
+.inject.upgrade:hover { border-color: var(--red); }
+.inject.upgrade.done { opacity: .6; cursor: default; }
+.cad-row.upgraded { color: #fecaca; background: rgba(220,38,38,.15); border: 1px solid rgba(239,68,68,.45); border-radius: 6px; }
+.cad-row.upgraded b { color: #f87171; }
+.call-type.flash { animation: callflash .5s 6; }
+@keyframes callflash { 50% { background: #fff; color: #b91c1c; } }
