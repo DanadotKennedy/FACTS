@@ -303,6 +303,11 @@
     $('mdtDept').textContent = sc.department || '';
     $('mdtInc').textContent = sc.incident;
     renderCallType();
+    const day = (d.day || '').trim();
+    $('scDay').textContent = day.slice(0, 3);
+    $('scDay').title = day;
+    $('scDisp').textContent = d.time ? 'Dispatched ' + (day ? day + ' ' : '') + d.time : '';
+    $('scNow').textContent = clockAt(S.timer.elapsed);
     $('mdtDispatched').textContent = 'Dispatched: ' + (d.time || '') + (d.distance ? ' • ' + d.distance : '');
     $('mdtStreet').textContent = a.street || '';
     $('mdtCity').innerHTML = esc(a.city || '') +
@@ -767,6 +772,7 @@
     const txt = fmt(t.left);
     $('timerDisplay').textContent = txt;
     $('hudTimer').textContent = txt;
+    if (S.sc) $('scNow').textContent = clockAt(t.elapsed);
     $('timerDisplay').classList.toggle('late', t.left <= 0);
     $('btnTimerStart').textContent = t.running ? 'Pause' : (t.elapsed ? 'Resume' : 'Start');
     $('btnTimerStart').classList.toggle('pause', t.running);

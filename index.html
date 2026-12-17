@@ -15,7 +15,11 @@
       <select id="scenarioPicker" class="picker" title="Pick a scenario"></select>
     </div>
 
-    <nav class="seg" id="stageNav"></nav>
+    <div class="keynav">
+      <nav class="seg big" id="stageNav"></nav>
+      <button data-open="modal360" class="tool big green">360°<span id="badge360" class="mini-dot hidden"></span></button>
+      <button data-open="modalAerial" class="tool big sky">Aerial</button>
+    </div>
 
     <div class="seg" id="cardNav">
       <button data-card="standard" class="on">Standard</button>
@@ -24,8 +28,6 @@
     </div>
 
     <div class="tools">
-      <button data-open="modalAerial" class="tool sky">Aerial</button>
-      <button data-open="modal360" class="tool green">360°<span id="badge360" class="mini-dot hidden"></span></button>
       <button data-open="modalInjects" class="tool amber">Injects</button>
       <button data-open="modalDebrief" class="tool blue">Debrief</button>
       <a href="guide.html" target="_blank" rel="noopener" class="tool" title="How to use FACTS">Guide</a>
@@ -33,6 +35,11 @@
     </div>
 
     <div class="timer">
+      <div class="sc-clock" title="Scenario time: dispatch time plus time on the timer">
+        <span class="sc-day" id="scDay"></span>
+        <span class="mono sc-now" id="scNow">--:--:--</span>
+        <span class="sc-disp" id="scDisp"></span>
+      </div>
       <button id="btnTimerMode" class="timer-mode" title="Switch 45 s quick drill / 2:00 real time">45s</button>
       <span id="timerDisplay" class="mono">00:45</span>
       <button id="btnTimerStart" class="timer-go">Start</button>

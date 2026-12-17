@@ -22,8 +22,9 @@ FACTS.scenario({
     callType: 'Structure Fire Residential',
     determinant: '',
     time: '14:36:00',
+    day: 'Tuesday',
     alarm: 1,
-    distance: 'Tue • Stormy',
+    distance: 'Stormy',
     primaryTac: 'FD TAC17',                          // GUESS (copied from 26-024116)
     altTac: 'FD OPS2'                                // GUESS
   },
