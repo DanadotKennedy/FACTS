@@ -28,6 +28,10 @@ FACTS.scenario({
     altTac: 'FD OPS2'
   },
 
+  // Optional: what the MDT shows at dispatch when the caller is vague
+  // (e.g. a highway). A call change with address: {...} moves it later.
+  // startAddress: { street: 'NC540 NB', city: 'Apex, NC', cross: '' },
+
   address: {
     street: '123 Example Rd',
     city: 'Apex, NC 27539',
@@ -42,6 +46,8 @@ FACTS.scenario({
   // the instructor. Script one with { enroute: 150 } (seconds) or { enroute: false }.
   // { chance: 0.5 } = coin flip each run whether the unit is staffed at all
   // (if not, it sits at Dispatched until the Scenario Master taps it).
+  // { enroute: [30, 240] } = random enroute time in that range each run.
+  // { by: 300 } = goes enroute by then no matter what (caps chance and enroute).
   runCards: {
     standard: [
       ['FFE1', '1st Due Engine', '03:00', 'Enroute', { firstDue: true }],
@@ -100,6 +106,8 @@ FACTS.scenario({
   // callType / determinant / alarm, add units and cancel units.
   //   at: seconds into the drill to fire by itself (leave off = tap in Injects)
   //   cancel: ['UNIT1', 'UNIT2']  or  'all' (everyone not on scene but your engine)
+  //   address: { street: '...', ... }   move the call (from startAddress)
+  //   primaryTac: 'FD TAC12'            switch channel on an upgrade
   callChanges: [
     // { label: 'Confirmed fire', callType: 'Structure Fire Commercial', at: 90,
     //   cad: '2nd caller reports smoke showing.',
