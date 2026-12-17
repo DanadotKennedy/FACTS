@@ -303,11 +303,7 @@
     $('mdtDept').textContent = sc.department || '';
     $('mdtInc').textContent = sc.incident;
     renderCallType();
-    const day = (d.day || '').trim();
-    $('scDay').textContent = day.slice(0, 3);
-    $('scDay').title = day;
-    $('scDisp').textContent = d.time ? 'Dispatched ' + (day ? day + ' ' : '') + d.time : '';
-    $('scNow').textContent = clockAt(S.timer.elapsed);
+    renderDay();
     $('mdtDispatched').textContent = 'Dispatched: ' + (d.time || '') + (d.distance ? ' • ' + d.distance : '');
     $('mdtStreet').textContent = a.street || '';
     $('mdtCity').innerHTML = esc(a.city || '') +
@@ -937,8 +933,24 @@
     openModal('modalDebrief');
   }
 
+  // Day of week: from the scenario (dispatch.day), or a random day each run
+  // when the scenario doesn't set one (like the tanker coin flip).
+  const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  function rollDay() {
+    const set = ((S.sc.dispatch || {}).day || '').trim();
+    S.day = set || DAYS[Math.floor(Math.random() * 7)];
+  }
+  function renderDay() {
+    const d = S.sc.dispatch || {};
+    $('scDay').textContent = S.day.slice(0, 3);
+    $('scDay').title = S.day;
+    $('scDisp').textContent = d.time ? 'Dispatched ' + S.day + ' ' + d.time : '';
+    $('scNow').textContent = clockAt(S.timer.elapsed);
+  }
+
   function resetDrill(silent) {
     S.aerialOpen = false;
+    if (S.sc) { rollDay(); renderDay(); }
     S.fired = new Map();
     S.cancelLog = new Map();
     S.addLog = new Map();
