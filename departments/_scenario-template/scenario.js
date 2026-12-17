@@ -21,6 +21,7 @@ FACTS.scenario({
     callType: 'Structure Fire Residential',
     determinant: '',
     time: '00:00:00',
+    day: '',                   // e.g. 'Tuesday'. Blank = a random day each run
     alarm: 1,
     distance: '~3 min from Station 1',
     primaryTac: 'FD OPS1',

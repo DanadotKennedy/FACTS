@@ -68,16 +68,28 @@ a.tool.tip:hover { opacity: 1; }
 .tool.sky { color: #7dd3fc; } .tool.green { color: #6ee7b7; } .tool.amber { color: var(--amber-l); }
 .tool.blue { color: #93c5fd; background: rgba(37,99,235,.18); border-color: rgba(59,130,246,.5); }
 .mini-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+/* key controls: stages, 360, aerial (bigger, for a projector) */
+.keynav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.seg.big { font-size: 15px; font-weight: 700; padding: 3px; }
+.seg.big button { padding: 9px 14px; }
+.tool.big { font-size: 15px; font-weight: 700; padding: 10px 16px; }
+
+/* timer + scenario clock, upper right */
 .timer {
-  display: flex; align-items: center; gap: 6px; padding: 3px 6px;
-  background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+  margin-left: auto;
+  display: flex; align-items: center; gap: 8px; padding: 5px 8px;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
 }
-.timer-mode { font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px; background: var(--card); color: var(--cyan); border: 1px solid var(--border); }
-#timerDisplay { font-weight: 700; width: 52px; text-align: center; font-size: 15px; }
+.sc-clock { display: grid; grid-template-columns: auto auto; column-gap: 6px; align-items: baseline; padding-right: 10px; border-right: 1px solid var(--border); line-height: 1.15; }
+.sc-day { font-size: 12px; font-weight: 800; letter-spacing: .08em; color: var(--amber-l); text-transform: uppercase; }
+.sc-now { font-size: 20px; font-weight: 700; color: #e2e8f0; }
+.sc-disp { grid-column: 1 / -1; font-size: 11px; color: var(--dim); }
+.timer-mode { font-size: 13px; font-weight: 800; padding: 6px 9px; border-radius: 6px; background: var(--card); color: var(--cyan); border: 1px solid var(--border); }
+#timerDisplay { font-weight: 800; width: 84px; text-align: center; font-size: 28px; }
 #timerDisplay.late { color: #f87171; }
-.timer-go { padding: 3px 10px; border-radius: 5px; background: #059669; color: #fff; font-size: 12px; font-weight: 700; }
+.timer-go { padding: 9px 18px; border-radius: 7px; background: #059669; color: #fff; font-size: 16px; font-weight: 800; }
 .timer-go.pause { background: #b45309; }
-.timer-reset { padding: 3px 7px; border-radius: 5px; background: var(--card); color: #cbd5e1; }
+.timer-reset { padding: 8px 12px; border-radius: 7px; background: var(--card); color: #cbd5e1; font-size: 18px; }
 
 .inject-banner {
   flex: none; display: flex; align-items: center; gap: 12px; padding: 8px 16px;
