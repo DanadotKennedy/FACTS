@@ -1,15 +1,21 @@
 /* =========================================================================
    FACTS scenario TEMPLATE
-   1. Copy this whole _template folder and rename it to the incident number
-      (for example 26-031502).
+   1. Copy this whole _scenario-template folder into the department's folder
+      and rename it to the incident number,
+      for example departments/fairview/26-0751234/
    2. Fill in the blanks below. Delete any section you don't need.
-   3. Add one line for it in scenarios/index.js.
-   4. Drop the photos in the folder: turn.jpg  apron.jpg  arrival.jpg  aerial.jpg
+   3. Add one line for it in that department's department.js.
+      Put draft: true on that line while photos are still being edited.
+   4. Fill in PHOTOS.md (the edit sheet), then drop the edited photos in the
+      folder: turn.jpg  apron.jpg  arrival.jpg  aerial.jpg
+   5. Promote: delete draft: true from the department.js line.
+   The department name on the MDT comes from department.js; add
+   department: '...' here only if this call needs something different.
    ========================================================================= */
 FACTS.scenario({
   incident: '26-000000',
   title: 'Residential Structure Fire',
-  department: 'Fairview Fire',
+  // department: 'Fairview Fire',   // optional override; normally from department.js
 
   dispatch: {
     callType: 'Structure Fire Residential',

@@ -9,7 +9,6 @@
 FACTS.scenario({
   incident: '26-024116',
   title: 'Residential Structure Fire',
-  department: 'Fairview Fire',
 
   dispatch: {
     callType: 'Structure Fire Residential',

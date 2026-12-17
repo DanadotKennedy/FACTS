@@ -18,7 +18,6 @@
 FACTS.scenario({
   incident: '26-0107225',
   title: 'Smoke Investigation',
-  department: 'Fairview Fire',                       // GUESS (sector name)
 
   dispatch: {
     callType: 'Smoke Investigation',
