@@ -105,7 +105,10 @@
       // enroute: seconds after dispatch the unit goes enroute,
       // or false = waits for the instructor. Left out = automatic default.
       ...(u.enroute != null ? { enroute: u.enroute } : {}),
-      ...(u.chance != null ? { chance: u.chance } : {})
+      ...(u.chance != null ? { chance: u.chance } : {}),
+      // by: seconds after dispatch the unit goes enroute at the latest,
+      // even if the chance roll left it unstaffed or its time is later
+      ...(u.by != null ? { by: u.by } : {})
     };
   }
   const clone = o => JSON.parse(JSON.stringify(o));
@@ -305,15 +308,7 @@
     renderCallType();
     renderDay();
     $('mdtDispatched').textContent = 'Dispatched: ' + (d.time || '') + (d.distance ? ' • ' + d.distance : '');
-    $('mdtStreet').textContent = a.street || '';
-    $('mdtCity').innerHTML = esc(a.city || '') +
-      (a.hydrant === false || a.waterNote ? ` <span class="dim">•</span> <span class="amber-t">${esc(a.waterNote || 'Non-hydranted')}</span>` : '');
-    $('mdtCross').textContent = a.cross || '';
-    $('mdtBox').textContent = a.box ? 'BOX: ' + a.box : '';
-    $('mdtAlarm').textContent = d.alarm || 1;
     $('mdtSector').textContent = sc.department || '';
-    $('mdtTac1').textContent = d.primaryTac || '';
-    $('mdtTac2').textContent = d.altTac || '';
 
     // Info
     const p = sc.premise || {};
@@ -445,6 +440,10 @@
     if (isOOS(u)) return null;
     if (u.enroute === false) return null;              // instructor marks it
     if (typeof u.enroute === 'number') return base + u.enroute;
+    if (Array.isArray(u.enroute)) {                    // [min, max]: random each run
+      const [a, b] = u.enroute;
+      return base + a + Math.floor(Math.random() * (b - a + 1));
+    }
     if (u.firstDue) return base;                       // that's us
     if (u.tanker) return null;                         // tankers: not reliable
     return base + 15 + (hash(u.unit) % 76);            // 15–90 s after dispatch
@@ -455,6 +454,10 @@
   function newLive(u) {
     let start = defaultEnroute(u);
     if (typeof u.chance === 'number' && Math.random() >= u.chance) start = null;
+    if (typeof u.by === 'number' && !isOOS(u)) {
+      const latest = (u._base || 0) + u.by;
+      start = start == null ? latest : Math.min(start, latest);
+    }
     return { start, delay: 0, forced: null };
   }
 
@@ -593,7 +596,9 @@
     const lines = S.reserve.map(u => {
       const opts = [];
       if (u.firstDue) opts.push('firstDue: true');
-      if (u.enroute != null) opts.push('enroute: ' + u.enroute);
+      if (u.enroute != null) opts.push('enroute: ' + JSON.stringify(u.enroute));
+      if (u.chance != null) opts.push('chance: ' + u.chance);
+      if (u.by != null) opts.push('by: ' + u.by);
       const extra = opts.length ? ', { ' + opts.join(', ') + ' }' : '';
       return `      [${pad(`'${u.unit}'`, 10)}${pad(`'${u.role}'`, 32)}'${u.eta}', '${u.status}'${extra}]`;
     });
@@ -829,14 +834,20 @@
 
   function currentCall() {
     const d = S.sc.dispatch || {};
-    let call = { callType: d.callType, determinant: d.determinant, alarm: d.alarm || 1 };
+    let call = { callType: d.callType, determinant: d.determinant, alarm: d.alarm || 1,
+      address: { ...(S.sc.address || {}), ...(S.sc.startAddress || {}) },
+      primaryTac: d.primaryTac, altTac: d.altTac };
     [...(S.fired || new Map()).entries()].sort((x, y) => x[1] - y[1]).forEach(([i]) => {
       const c = changes()[i];
       if (!c) return;
       call = {
         callType: c.callType || call.callType,
         determinant: c.determinant != null ? c.determinant : call.determinant,
-        alarm: c.alarm != null ? c.alarm : call.alarm
+        alarm: c.alarm != null ? c.alarm : call.alarm,
+        // address: {...} = dispatch updates the location (e.g. vague -> exact)
+        address: c.address ? { ...call.address, ...c.address } : call.address,
+        primaryTac: c.primaryTac || call.primaryTac,
+        altTac: c.altTac || call.altTac
       };
     });
     return call;
@@ -847,6 +858,15 @@
     $('mdtDeterminant').textContent = c.determinant || '';
     show($('mdtDeterminant'), !!c.determinant);
     $('mdtAlarm').textContent = c.alarm;
+    // Address and TAC channels (a call change can move or retarget the call)
+    const a = c.address;
+    $('mdtStreet').textContent = a.street || '';
+    $('mdtCity').innerHTML = esc(a.city || '') +
+      (a.hydrant === false || a.waterNote ? ` <span class="dim">•</span> <span class="amber-t">${esc(a.waterNote || 'Non-hydranted')}</span>` : '');
+    $('mdtCross').textContent = a.cross || '';
+    $('mdtBox').textContent = a.box ? 'BOX: ' + a.box : '';
+    $('mdtTac1').textContent = c.primaryTac || '';
+    $('mdtTac2').textContent = c.altTac || '';
   }
 
   // Wall-clock time on the incident: dispatch time + seconds elapsed
