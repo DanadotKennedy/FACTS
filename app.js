@@ -1,7 +1,10 @@
 /* =========================================================================
    FACTS engine. No scenario content lives in this file.
-   Data comes from: data/positions.js, scenarios/index.js,
-   scenarios/<incident>/scenario.js  (+ photos in the same folder)
+   Department-agnostic: department name, scenario list and scenarios all
+   come from the department's own folder ("pack").
+   Data comes from: data/positions.js, departments/index.js,
+   departments/<dept>/department.js,
+   departments/<dept>/<incident>/scenario.js  (+ photos in the same folder)
    ========================================================================= */
 (function () {
   'use strict';
@@ -22,18 +25,23 @@
     del(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } }
   };
   const LS = {
-    lastInc: 'facts.lastIncident',
+    lastInc: 'facts.lastIncident',     // "dept/incident" (older: just incident)
     position: 'facts.position',
     timerMode: 'facts.timerMode',
-    reserve: inc => 'facts.reserve.' + inc
+    reserve: (dept, inc) => 'facts.reserve.' + dept + '.' + inc,
+    reserveOld: inc => 'facts.reserve.' + inc      // before departments existed
   };
+  const DEPT_ROOT = 'departments/';
 
   // ---------------------------------------------------------------------
   // State
   // ---------------------------------------------------------------------
   const S = {
     positions: {},
-    index: [],
+    deptList: [],           // from departments/index.js
+    depts: {},              // id -> department.js contents (+ id)
+    dept: null,             // current department
+    showDrafts: false,      // ?drafts in the URL
     sc: null,               // current scenario
     stage: 0,
     card: 'standard',
@@ -116,7 +124,7 @@
   // Try slot.jpg, slot.jpeg, slot.png, slot.webp in the scenario folder.
   function findPhoto(slot) {
     if (S.photos[slot]) return Promise.resolve(S.photos[slot]);
-    const base = 'scenarios/' + S.sc.incident + '/';
+    const base = scenarioBase();
     const named = S.sc.images && S.sc.images[slot];
     const tries = named ? [base + named] : PHOTO_EXTS.map(x => base + slot + '.' + x);
     return new Promise(resolve => {
@@ -134,13 +142,16 @@
   }
   const expectedName = slot =>
     (S.sc.images && S.sc.images[slot]) || (slot + '.jpg');
+  const deptBase = id => DEPT_ROOT + id + '/';
+  const scenarioBase = () => deptBase(S.dept.id) + S.sc.incident + '/';
 
   // ---------------------------------------------------------------------
   // Public data hooks (called by the data files)
   // ---------------------------------------------------------------------
   const FACTS = window.FACTS = {
     positions(p) { S.positions = p; },
-    index(list) { S.index = list; },
+    departments(list) { S.deptList = list; },
+    department(d) { FACTS._pendingDept = d; },
     scenario(sc) { FACTS._pending = sc; },
     start
   };
@@ -148,35 +159,100 @@
   // ---------------------------------------------------------------------
   // Startup
   // ---------------------------------------------------------------------
-  function start() {
+  async function start() {
     buildStaticUI();
     bindEvents();
-    const picker = $('scenarioPicker');
-    picker.innerHTML = S.index.map(s =>
-      `<option value="${esc(s.incident)}">${esc(s.incident)} · ${esc(s.address)}${s.title ? ' · ' + esc(s.title) : ''}</option>`
-    ).join('');
-    const qs = new URLSearchParams(location.search).get('inc');
-    const want = qs || store.get(LS.lastInc);
-    const first = S.index.find(s => s.incident === want) || S.index[0];
-    if (!first) { toast('No scenarios listed in scenarios/index.js'); return; }
-    openScenario(first.incident);
+    const qs = new URLSearchParams(location.search);
+    S.showDrafts = qs.has('drafts');
+
+    // Load every department's list (small files). Each department folder is
+    // self-contained, so one can later be locked without touching the engine.
+    for (const entry of S.deptList) {
+      const id = typeof entry === 'string' ? entry : entry.id;
+      try {
+        FACTS._pendingDept = null;
+        await loadScript(deptBase(id) + 'department.js');
+        if (!FACTS._pendingDept) throw new Error('department.js did not call FACTS.department(...)');
+        const d = FACTS._pendingDept;
+        d.id = id;
+        d.name = d.name || (entry && entry.name) || id;
+        d.scenarios = d.scenarios || [];
+        S.depts[id] = d;
+      } catch (e) {
+        console.error(e);
+        toast('Could not load department "' + id + '"');
+      }
+    }
+
+    // Which scenario to open: ?dept=&inc=, an old ?inc= link, the last one, or the first.
+    const wantInc = qs.get('inc');
+    const wantDept = qs.get('dept');
+    const last = (store.get(LS.lastInc) || '').split('/');
+    let lastPick = last.length === 2 ? findScenario(last[0], last[1]) : findScenario(null, last[0]);
+    if (lastPick && !isVisible(lastPick.entry)) lastPick = null;   // don't reopen a draft by itself
+    const pick = (wantInc && findScenario(wantDept, wantInc)) || lastPick || firstVisible(wantDept);
+    if (!pick) { toast('No scenarios listed in departments/'); return; }
+    if (wantInc && !findScenario(wantDept, wantInc)) toast('Scenario ' + wantInc + ' not found');
+    openScenario(pick.dept, pick.incident);
   }
 
-  async function openScenario(inc) {
+  // Find a scenario by incident number (department optional: old links had none).
+  function findScenario(deptId, inc) {
+    if (!inc) return null;
+    const ids = deptId && S.depts[deptId] ? [deptId] : Object.keys(S.depts);
+    for (const id of ids) {
+      const s = S.depts[id].scenarios.find(x => x.incident === inc);
+      if (s) return { dept: id, incident: inc, entry: s };
+    }
+    return null;
+  }
+  const isVisible = s => !s.draft || S.showDrafts;
+  function firstVisible(deptId) {
+    const ids = deptId && S.depts[deptId] ? [deptId] : Object.keys(S.depts);
+    for (const id of ids) {
+      const s = S.depts[id].scenarios.find(isVisible);
+      if (s) return { dept: id, incident: s.incident, entry: s };
+    }
+    return null;
+  }
+
+  // One dropdown. Grouped by department only when there is more than one.
+  // Drafts are hidden unless ?drafts is in the URL (or you opened one by link).
+  function renderPicker(curDept, curInc) {
+    const ids = Object.keys(S.depts);
+    const opt = (id, s) => `<option value="${esc(id + '/' + s.incident)}">` +
+      `${s.draft ? 'DRAFT · ' : ''}${esc(s.incident)} · ${esc(s.address)}${s.title ? ' · ' + esc(s.title) : ''}</option>`;
+    const list = id => S.depts[id].scenarios
+      .filter(s => isVisible(s) || (id === curDept && s.incident === curInc))
+      .map(s => opt(id, s)).join('');
+    $('scenarioPicker').innerHTML = ids.length > 1
+      ? ids.map(id => `<optgroup label="${esc(S.depts[id].name)}">${list(id)}</optgroup>`).join('')
+      : list(ids[0]);
+    $('scenarioPicker').value = curDept + '/' + curInc;
+  }
+
+  async function openScenario(deptId, inc) {
     try {
+      const dept = S.depts[deptId];
+      if (!dept) throw new Error('Unknown department ' + deptId);
+      const entry = dept.scenarios.find(x => x.incident === inc) || {};
       FACTS._pending = null;
-      await loadScript('scenarios/' + inc + '/scenario.js');
+      await loadScript(deptBase(deptId) + inc + '/scenario.js');
       if (!FACTS._pending) throw new Error('scenario.js did not call FACTS.scenario(...)');
       const sc = FACTS._pending;
       sc.incident = sc.incident || inc;
+      sc.department = sc.department || dept.name;
+      sc.draft = !!entry.draft;
       sc.runCards = sc.runCards || {};
       sc.runCards.standard = (sc.runCards.standard || []).map(normUnit);
       sc.runCards.reserve = (sc.runCards.reserve || sc.runCards.standard).map(normUnit);
+      S.dept = dept;
       S.sc = sc;
-      store.set(LS.lastInc, inc);
-      $('scenarioPicker').value = inc;
+      store.set(LS.lastInc, deptId + '/' + inc);
+      renderPicker(deptId, inc);
       try {
         const url = new URL(location.href);
+        url.searchParams.set('dept', deptId);
         url.searchParams.set('inc', inc);
         history.replaceState(null, '', url);
       } catch (e) { /* not allowed in some embedded viewers */ }
@@ -185,6 +261,7 @@
       S.reserve = loadReserve();
       resetDrill(true);
       renderScenario();
+      if (sc.draft) toast('DRAFT scenario: not in the dropdown yet');
     } catch (e) {
       console.error(e);
       toast(e.message);
@@ -193,13 +270,14 @@
 
   function loadReserve() {
     try {
-      const saved = store.get(LS.reserve(S.sc.incident));
+      const saved = store.get(LS.reserve(S.dept.id, S.sc.incident)) ||
+                    store.get(LS.reserveOld(S.sc.incident));
       if (saved) return JSON.parse(saved).map(normUnit);
     } catch (e) { /* ignore */ }
     return clone(S.sc.runCards.reserve);
   }
   function saveReserve() {
-    try { store.set(LS.reserve(S.sc.incident), JSON.stringify(S.reserve)); } catch (e) { /* ignore */ }
+    try { store.set(LS.reserve(S.dept.id, S.sc.incident), JSON.stringify(S.reserve)); } catch (e) { /* ignore */ }
   }
 
   // ---------------------------------------------------------------------
@@ -278,7 +356,7 @@
 
     // Aerial
     $('aerialHead').textContent = 'Aerial / Overhead — ' + (a.street || '');
-    $('aerialFile').textContent = 'scenarios/' + sc.incident + '/' + expectedName('aerial');
+    $('aerialFile').textContent = scenarioBase() + expectedName('aerial');
     $('aerialNotes').innerHTML = (sc.aerial || []).map(n =>
       `<div class="card"><div class="card-head cyan-t">${esc(n[0])}</div><p>${esc(n[1])}</p></div>`).join('');
     loadAerial();
@@ -542,7 +620,7 @@
     $('hudTitle').textContent = cfg.title || st.label;
     $('hudCue').textContent = cfg.cue || '';
     $('phTitle').textContent = 'Stage ' + st.n + ': ' + (cfg.title || st.label);
-    $('phFile').textContent = 'scenarios/' + S.sc.incident + '/' + expectedName(st.key);
+    $('phFile').textContent = scenarioBase() + expectedName(st.key);
     $('phCue').textContent = cfg.cue || '';
     show($('phCue'), !!cfg.cue);
     $('btnCue').textContent = S.cueOpen ? 'Hide description' : 'Show description';
@@ -893,7 +971,10 @@
   // Events
   // ---------------------------------------------------------------------
   function bindEvents() {
-    $('scenarioPicker').addEventListener('change', e => openScenario(e.target.value));
+    $('scenarioPicker').addEventListener('change', e => {
+      const [d, inc] = e.target.value.split('/');
+      openScenario(d, inc);
+    });
 
     document.addEventListener('click', e => {
       const t = e.target.closest('button, [data-close]');
@@ -985,7 +1066,7 @@
     $('btnResFromStd').onclick = () => { S.reserve = clone(S.sc.runCards.standard); reserveChanged(); toast('Copied the standard card. Tap a status to mark units out of service.'); };
     $('btnResDefault').onclick = () => {
       S.reserve = clone(S.sc.runCards.reserve);
-      try { store.del(LS.reserve(S.sc.incident)); } catch (e) { /* ignore */ }
+      try { store.del(LS.reserve(S.dept.id, S.sc.incident)); store.del(LS.reserveOld(S.sc.incident)); } catch (e) { /* ignore */ }
       renderReserveEditor(); if (S.card === 'reserve') renderUnits();
       $('resSavedNote').textContent = 'Back to the scenario default.';
     };

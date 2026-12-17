@@ -218,12 +218,14 @@
 
   <section id="add">
     <h2>Adding scenarios and photos</h2>
-    <p>For whoever maintains FACTS. Each call lives in a folder named by its <b>incident number</b>, for example <code>scenarios/26-024116/</code>. Inside it are:</p>
+    <p>For whoever maintains FACTS. Scenarios are grouped by the <b>department</b> that runs them (today that's Fairview). Each department has its own folder, for example <code>departments/fairview/</code>, with one file listing its scenarios (<code>department.js</code>) and one folder per call, named by its <b>incident number</b>, for example <code>departments/fairview/26-024116/</code>. Inside a call's folder are:</p>
     <ul>
       <li><code>scenario.js</code>: the address, run cards, MDT info, questions, injects and debrief items.</li>
+      <li><code>PHOTOS.md</code>: the photo edit sheet (what to shoot, what to edit, the prompt).</li>
       <li>Photos named <code>turn</code>, <code>apron</code>, <code>arrival</code> and <code>aerial</code> (jpg or png).</li>
     </ul>
-    <p>To add a call, copy the <code>_template</code> folder, fill it in, and add one line to <code>scenarios/index.js</code>. Full details are in <code>README.md</code> and <code>IMAGE-GUIDE.md</code> on GitHub.</p>
+    <p>To add a call, copy the <code>_scenario-template</code> folder into the department's folder, fill it in, and add one line to that department's <code>department.js</code>. Full details are in <code>README.md</code> and <code>IMAGE-GUIDE.md</code> on GitHub.</p>
+    <p><b>Drafts.</b> A new call can go in before its photos are done: put <code>draft: true</code> on its line in <code>department.js</code>. Drafts stay out of the dropdown so crews never pick a half-built call. To see them, add <code>?drafts</code> to the page link; they show as <b>DRAFT</b> in the dropdown. When the photos are in, delete <code>draft: true</code> and it's live.</p>
     <p>To try a photo before saving it, drag it onto the photo screen. It shows for that session only.</p>
   </section>
 

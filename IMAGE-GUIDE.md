@@ -5,17 +5,18 @@ Photos never need code changes. Name them right, put them in the right folder, a
 ## Where they go
 
 ```
-scenarios/<incident number>/
+departments/<department>/<incident number>/
     turn.jpg      Stage 1: The Turn (approach, first view from the road)
     apron.jpg     Stage 2: Driveway Apron (initial size-up)
     arrival.jpg   Stage 3: Close-Up Arrival (committed)
     aerial.jpg    Aerial / overhead map
 ```
 
-Example: `scenarios/26-024116/apron.jpg`
+Example: `departments/fairview/26-024116/apron.jpg`
 
 - `.jpg`, `.jpeg`, `.png` and `.webp` all work. The page tries them in that order.
-- The folder name is the incident number exactly as written in `scenarios/index.js`.
+- The folder name is the incident number exactly as written in that department's `department.js`.
+- Each scenario folder has a `PHOTOS.md` edit sheet (copied from the template): raw source, what to edit, the prompt, and a Done box. Fill it in while the scenario is a draft, then do the edits in one batch.
 - A missing photo is fine: the page shows the written description instead, so a drill can run on words alone.
 
 ## Photo specs
