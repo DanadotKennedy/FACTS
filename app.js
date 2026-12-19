@@ -865,8 +865,35 @@
       (a.hydrant === false || a.waterNote ? ` <span class="dim">•</span> <span class="amber-t">${esc(a.waterNote || 'Non-hydranted')}</span>` : '');
     $('mdtCross').textContent = a.cross || '';
     $('mdtBox').textContent = a.box ? 'BOX: ' + a.box : '';
+    renderEarthLink(a);
     $('mdtTac1').textContent = c.primaryTac || '';
     $('mdtTac2').textContent = c.altTac || '';
+  }
+
+  // Google Earth link (aerial window). Earth's ruler measures stretches.
+  // Opens on the address by default. A scenario can aim the camera with
+  //   earth: { lat, lon, heading, tilt, range }   (heading 0 = looking north,
+  //   tilt 0 = straight down, range = meters from the ground), or give a
+  //   full Earth link as earth: 'https://earth.google.com/web/...'.
+  // While a call is still on a vague start address, the link waits for
+  // dispatch to move it to the real one so it can't give the spot away.
+  function earthUrl(a) {
+    const e = S.sc.earth;
+    if (typeof e === 'string') return e;
+    const q = [a.street, a.city].filter(Boolean).join(', ');
+    let url = 'https://earth.google.com/web/search/' +
+      encodeURIComponent(q).replace(/%20/g, '+').replace(/%2C/g, ',');
+    if (e && e.lat != null && e.lon != null) {
+      url += `/@${e.lat},${e.lon},0a,${e.range || 250}d,35y,${e.heading || 0}h,${e.tilt != null ? e.tilt : 45}t,0r`;
+    }
+    return url;
+  }
+  function renderEarthLink(a) {
+    const link = $('lnkEarth'), real = S.sc.address || {};
+    const ready = !!real.street && (!S.sc.startAddress || a.street === real.street);
+    link.classList.toggle('disabled', !ready);
+    if (ready) { link.href = earthUrl(real); link.title = 'Opens Google Earth in a new tab. Use its ruler to measure stretches.'; }
+    else { link.removeAttribute('href'); link.title = 'Opens once dispatch has the address.'; }
   }
 
   // Wall-clock time on the incident: dispatch time + seconds elapsed
