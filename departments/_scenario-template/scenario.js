@@ -120,6 +120,12 @@ FACTS.scenario({
   // Optional: keep the aerial hidden until the 360 is opened (when it shows the fire).
   aerialLocked: false,
 
+  // Optional: aim the "Measure in Google Earth" button (aerial window).
+  // Leave it out and Earth just searches the address.
+  // heading 0 = looking north, 180 = south; tilt 0 = straight down;
+  // range = meters from the ground. Or paste a full Earth link as a string.
+  // earth: { lat: 35.0, lon: -78.0, heading: 0, tilt: 45, range: 250 },
+
   // Optional: notes only the Scenario Master sees (folded up in Injects).
   masterNotes: [],
 
