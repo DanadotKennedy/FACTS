@@ -333,3 +333,18 @@ a.tool.tip:hover { opacity: 1; }
 .master-notes ul { margin: 8px 0 0; padding-left: 20px; }
 .master-notes li { margin: 4px 0; }
 #debriefRef { margin-top: 14px; }
+
+/* ---------- phones and narrow windows ----------
+   The big-screen layout is locked to the window and each panel scrolls inside it.
+   On a phone the panels don't fit, so let the whole page scroll as one instead. */
+@media (max-width: 900px), (max-height: 500px) and (pointer: coarse) {
+  html, body { height: auto; }
+  body { min-height: 100vh; min-height: 100dvh; overflow: visible; }
+  .timer { flex-wrap: wrap; max-width: 100%; }
+  .layout { flex: 1 0 auto; flex-direction: column; }
+  .stage-area, .mdt, .mdt-tabs, .tabbody, .cad, .cad-list, .prompt-list { flex: none; overflow: visible; }
+  .mdt-tabs, .cad { min-height: 0; }
+  #btnCadExpand { display: none; }
+  .photo { flex: none; height: 50vh; min-height: 280px; }
+  .prompts { width: auto; max-width: none; max-height: none; border-left: 0; border-top: 1px solid var(--border); }
+}
