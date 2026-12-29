@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>fGOATS — (fire)Ground Operations And Tactics Simulator</title>
+  <meta name="claude:search" content="A fire service tactics tabletop simulator. A Scenario Master taps events from a control screen while the crew watches one house fire change from several angles, inside and out. Dark dispatch-terminal look with drawn placeholder scenes, radio lines, a clock and a debrief timeline." />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="fgoats.css" />
+</head>
+<body class="fg">
+  <!-- ============ CREW SCREEN (project or share this one) ============ -->
+  <main id="crewView" class="crew hidden">
+    <div id="crewScreen" class="screen"></div>
+    <div id="crewLauncher" class="launcher">
+      <button id="btnOpenMaster" class="btn primary">Open Scenario Master window</button>
+      <button id="btnOneScreen" class="btn">Try it on one screen</button>
+      <p>Two windows: keep this one on the projector or screen share, and drag the Scenario Master window to your own screen.</p>
+    </div>
+  </main>
+
+  <!-- ============ SCENARIO MASTER ============ -->
+  <main id="masterView" class="master hidden">
+    <header class="m-bar">
+      <span class="brand-tag">fGOATS</span>
+      <b id="mAddr" class="m-addr"></b>
+      <span id="mLink" class="m-link"></span>
+      <button id="btnOpenCrew" class="tool">Open crew window</button>
+      <span class="m-clock mono" id="mClock">00:00</span>
+      <button id="btnRun" class="tool go">Start</button>
+      <button id="btnUndo" class="tool">Undo</button>
+      <button id="btnBlank" class="tool">Blank screen</button>
+      <button id="btnDebrief" class="tool">Debrief</button>
+      <button id="btnReset" class="tool">Reset</button>
+      <a id="lnkFacts" class="tool">Back to FACTS</a>
+    </header>
+    <div class="m-grid">
+      <section class="m-left">
+        <div class="m-cap">Crew's screen</div>
+        <div id="mPreview" class="screen small-screen"></div>
+        <div id="mAngles" class="m-angles"></div>
+        <div id="mStage" class="m-stage"></div>
+      </section>
+      <section class="m-right">
+        <details id="mSetup" class="m-box"><summary>Set up before you share</summary><div id="mSetupBody"></div></details>
+        <div id="mEvents"></div>
+        <details class="m-box"><summary>Units on this call</summary><div id="mUnits" class="m-units"></div></details>
+        <details class="m-box" open><summary>What has happened</summary><ol id="mLog" class="m-log"></ol></details>
+      </section>
+    </div>
+  </main>
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <script src="fgoats-scenes.js"></script>
+  <script src="fgoats.js"></script>
+  <script src="departments/index.js"></script>
+  <script>FGOATS.start();</script>
+</body>
+</html>
