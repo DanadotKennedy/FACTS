@@ -246,6 +246,7 @@
       sc.incident = sc.incident || inc;
       sc.department = sc.department || dept.name;
       sc.draft = !!entry.draft;
+      sc.tactics = !!entry.tactics;
       sc.runCards = sc.runCards || {};
       sc.runCards.standard = (sc.runCards.standard || []).map(normUnit);
       sc.runCards.reserve = (sc.runCards.reserve || sc.runCards.standard).map(normUnit);
@@ -305,6 +306,8 @@
     document.title = 'FACTS — ' + (a.street || sc.incident);
     $('mdtDept').textContent = sc.department || '';
     $('mdtInc').textContent = sc.incident;
+    show($('lnkGoats'), sc.tactics);
+    $('lnkGoats').href = 'fgoats.html?dept=' + encodeURIComponent(S.dept.id) + '&inc=' + encodeURIComponent(sc.incident);
     renderCallType();
     renderDay();
     $('mdtDispatched').textContent = 'Dispatched: ' + (d.time || '') + (d.distance ? ' • ' + d.distance : '');

@@ -27,10 +27,25 @@ Open `index.html` (double-click works, so does GitHub Pages). Pick the scenario 
 - **Share a scenario directly:** add `?inc=26-024116` to the page link (the page adds `&dept=fairview` itself; old links without it still work).
 - **See drafts:** add `?drafts` to the page link. Draft scenarios show as `DRAFT ·` in the dropdown.
 
+## fGOATS (rough first version)
+
+fGOATS, (fire)Ground Operations And Tactics Simulator, picks up where FACTS stops: more views (all four sides, front door, adjacent room, fire room) and a fire that changes with what the crew does. Scenarios that have a script show **Continue in fGOATS** on the FACTS top bar. Only 26-297696 (Grandbridge) has one so far, and its pictures are drawn placeholders.
+
+1. The page that opens is the **crew's screen**. Project or share it.
+2. Tap **Open Scenario Master window** and drag that window to your own screen. Allow pop-ups if the browser asks. With only one screen, use **Try it on one screen**.
+3. Before you start, **Set up before you share** picks which events you tap, which run by themselves on the clock, and which are off.
+4. Tap **Start**, then tap what the crew does or what the fire does. **Undo** takes back a wrong tap.
+
+Both windows must be in the same browser on the same computer. There is no server.
+
+A scenario's script is `tactics.js` in its folder (the notes at the top explain the format), plus `tactics: true` on its line in `department.js`. To replace a drawing with a real photo, put the photo in the scenario folder and add it to that angle: `photos: { growing: 'c-growing.jpg' }`.
+
 ## Files
 
 ```
 index.html  app.js  style.css      the engine (no department or scenario content in here)
+fgoats.html  fgoats.js  fgoats.css  the fGOATS engine
+fgoats-scenes.js                   fGOATS placeholder drawings
 data/positions.js                  generic prompts + debrief items for Officer, Driver, Firefighter
 departments/index.js               the list of departments (one line each)
 departments/fairview/              Fairview's scenario pack (self-contained)
@@ -38,6 +53,7 @@ departments/fairview/              Fairview's scenario pack (self-contained)
     26-024116/
         scenario.js                everything about this incident: address, run cards,
                                    MDT tabs, CAD, stage cues, prompts, 360, injects, debrief
+        tactics.js                 fGOATS script (optional)
         PHOTOS.md                  photo edit sheet (optional)
         turn.jpg apron.jpg arrival.jpg aerial.jpg     photos (see IMAGE-GUIDE.md)
 departments/_scenario-template/    blank scenario + blank photo edit sheet to copy
