@@ -214,7 +214,7 @@ FACTS.scenario({
     arrival: {
       officer: [
         ['House reads 2 stories from here. What do you expect around back?', 'Lot drops off on the B side: walkout basement on C. Fire at the basement level means 3 stories on C. Do the 360.'],
-        ['After the 360: basement fire, deck above it, solar panels over the deck. Your plan?', 'Attack from the walkout (exterior to interior), then the deck, then check for extension up the wall and into the floor above. Solar: the array stays live in daylight even with the meter pulled. Use rapid shutdown if it has one, and keep crews off and out from under it.']
+        ['After the 360: basement fire, deck above it, solar panels over the deck. Your plan?', 'Attack from the walkout (exterior to interior), then the deck, then check for extension up the wall and into the floor above. Solar: the array stays live in daylight even with the main switch off. Use rapid shutdown if it has one, and keep crews off and out from under it.']
       ],
       driver: [
         ['Mailbox says 3705. Are you at the right house?', 'The view is from 3705\'s driveway looking at 3709. Shared driveway. Make sure the engine is placed for 3709 and can still get out.']
@@ -262,7 +262,7 @@ FACTS.scenario({
     'Walkout basement from the slope: 2 stories from A, 3 from C. Basements are rare around here.',
     'Fire is in the basement on C and spreading to the big C-side deck above the walkout. Get the deck involved on the 360 (fire at the deck\'s C/D-ish corner).',
     'About 150\' from the rig to the B/C corner, plus the slope. Hose: 200\' speedlays, 300\' preconnected minuteman, 150\' bumper line (not really in play). Good debrief question.',
-    'Solar panels on the C-side roof right above the deck, not visible from the street. Pulling the meter does not kill the array in daylight.',
+    'Solar panels on the C-side roof right above the deck, not visible from the street. Cutting power at the outside main switch does not kill the array in daylight.',
     'Water point is 1/2 mile away. Engines carry 1,000 gal.',
     'Shared driveways: three addresses meet at the cul-de-sac. The arrival photo is from 3705\'s driveway (mailbox says 3705) looking at 3709. Address confusion is the point.',
     'The aerial shows the solar array and deck. It stays locked until the 360.'
@@ -274,7 +274,7 @@ FACTS.scenario({
     items: [
       'Hose: did the line reach? 150\' to the B/C corner plus the slope, then the deck. 200\' vs 300\' and why.',
       'Line choice to get back there, work the deck, and chase extension.',
-      'Solar: utility control is not just the meter. The array is live in daylight.',
+      'Solar: utility control is not just the main switch. The array is live in daylight.',
       'Which driveway: 3705\'s mailbox, 3709\'s house.',
       'Lots of other ways to run it: the point is to say why.'
     ]
