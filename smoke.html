@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FACTS Smoke Tool</title>
+<!-- Self-contained: no internet, no upload. Photos never leave this computer.
+     How it works: the "room box" (back wall) gives every pixel a rough distance and height.
+     The shader walks from the camera to that surface and adds up the smoke in between. -->
+<style>
+:root {
+  --bg:#0b1220; --bar:#080e1a; --panel:#111a2c; --card:#182338; --border:#26344d; --text:#f1f5f9;
+  --dim:#a3b1c6; --cyan:#38bdf8; --cyan-d:#0e7490; --amber:#f59e0b;
+}
+* { box-sizing:border-box; }
+html,body { height:100%; margin:0; }
+body { background:var(--bg); color:var(--text); font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  display:flex; flex-direction:column; }
+[hidden] { display:none !important; }
+button { font:inherit; font-weight:600; color:inherit; background:var(--card); border:1px solid var(--border);
+  border-radius:8px; padding:7px 12px; cursor:pointer; }
+button:hover:not(:disabled) { border-color:var(--cyan); }
+button:disabled { opacity:.45; cursor:default; }
+button.on { background:var(--cyan-d); border-color:var(--cyan); }
+button.go { background:var(--amber); border-color:var(--amber); color:#111; }
+:focus-visible { outline:2px solid var(--cyan); outline-offset:2px; }
+header { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:8px 12px; background:var(--bar); border-bottom:1px solid var(--border); }
+h1 { font-size:15px; margin:0 8px 0 0; }
+#msg { flex:1 1 160px; color:var(--dim); min-width:0; }
+main { flex:1; display:flex; min-height:0; }
+#work { flex:1; display:flex; flex-direction:column; min-width:0; }
+#stages { display:flex; gap:6px; padding:10px 12px 0; flex-wrap:wrap; }
+#stages button { flex:1 1 90px; }
+#view { flex:1; min-height:0; position:relative; margin:10px 12px; }
+#frame { position:absolute; touch-action:none; cursor:ns-resize; }
+#frame.pick { cursor:crosshair; }
+#frame canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
+#frame svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+#maskView { opacity:.45; pointer-events:none; }
+#hint { padding:0 12px 10px; color:var(--dim); min-height:30px; }
+#drop { position:absolute; inset:0; border:2px dashed var(--border); border-radius:14px; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:10px; text-align:center; padding:20px; background:var(--panel); }
+#drop b { font-size:20px; }
+#drop span { color:var(--dim); max-width:46ch; }
+body.over #drop, body.over #view { outline:3px solid var(--cyan); }
+aside { width:310px; flex:none; background:var(--panel); border-left:1px solid var(--border); padding:12px; overflow:auto; }
+aside h2 { font-size:13px; margin:18px 0 6px; color:var(--cyan); }
+aside h2:first-child { margin-top:0; }
+label.s { display:block; margin:9px 0; }
+label.s span { display:flex; justify-content:space-between; }
+label.s output { color:var(--dim); font-variant-numeric:tabular-nums; }
+input[type=range] { width:100%; accent-color:var(--cyan); margin:3px 0 0; }
+input[type=text] { width:100%; font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:7px 9px; }
+.row { display:flex; gap:6px; flex-wrap:wrap; }
+.row button { flex:1; }
+aside p { margin:4px 0 8px; color:var(--dim); font-size:13px; }
+#rooms { display:flex; gap:6px; padding:0 12px 10px; overflow-x:auto; flex:none; }
+#rooms button { padding:3px; flex:none; }
+#rooms img { height:52px; display:block; border-radius:5px; }
+@media (max-width:760px) {
+  main { flex-direction:column; overflow:auto; } #work { flex:none; } #view { height:56vh; flex:none; }
+  aside { width:auto; border-left:0; border-top:1px solid var(--border); overflow:visible; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>FACTS Smoke Tool</h1>
+  <button id="add">Add photos</button>
+  <span id="msg" role="status"></span>
+  <button id="saveOne" disabled>Save this picture</button>
+  <button id="saveSet" class="go" disabled>Save the set</button>
+  <button id="saveAll" class="go" hidden>Save every room</button>
+  <input type="file" id="file" accept="image/*" multiple hidden>
+</header>
+<main>
+  <div id="work">
+    <div id="stages" hidden></div>
+    <div id="view">
+      <div id="drop">
+        <b>Drop clean room photos here</b>
+        <span>Or use Add photos. You can drop several at once. They stay on this computer; nothing is uploaded.</span>
+      </div>
+      <div id="frame" hidden>
+        <canvas id="gl"></canvas>
+        <canvas id="maskView" hidden></canvas>
+        <svg id="svg"></svg>
+      </div>
+    </div>
+    <div id="hint"></div>
+    <div id="rooms" hidden></div>
+  </div>
+  <aside id="panel" hidden>
+    <h2>This stage</h2>
+    <div id="sliders"></div>
+    <button id="reset">Reset this stage</button>
+    <h2>Smoke color</h2>
+    <div class="row" id="colors"></div>
+    <h2>Fire glow</h2>
+    <div class="row"><button id="glowPick">Place the fire</button><button id="glowOff">Remove</button></div>
+    <h2>Fit the room</h2>
+    <p>Set the blue box on the back wall, ceiling line to floor line. That gives the smoke its depth.</p>
+    <div class="row"><button id="fit">Show the box</button></div>
+    <h2>Keep smoke behind</h2>
+    <p>Paint a door frame or furniture close to the camera so the smoke stays behind it.</p>
+    <div class="row"><button id="paint">Paint</button><button id="erase">Erase</button><button id="wipe">Clear</button></div>
+    <h2>Room name</h2>
+    <input type="text" id="name" aria-label="Room name, used for the file names">
+    <div class="row" style="margin-top:10px"><button id="reroll">New smoke pattern</button></div>
+    <div class="row" style="margin-top:6px"><button id="copyLook" hidden>Use this look on every room</button></div>
+  </aside>
+</main>
+
+<script id="fs" type="x-shader">#version 300 es
+precision highp float; precision highp sampler3D;
+uniform sampler2D uImg, uHalo, uMask; uniform sampler3D uNoise;
+uniform float uAsp, uSmokeY, uEye, uDens, uLight, uHaze, uGlow, uSeed;
+uniform vec4 uBox;            // left, top, right, bottom of the back wall, 0-1
+uniform vec3 uCol; uniform vec3 uFire; // x, y, on
+in vec2 v; out vec4 o;
+const int N = 30;
+float n3(vec3 p){ return texture(uNoise, p).r; }
+float ign(vec2 p){ return fract(52.9829189*fract(dot(p, vec2(.06711056,.00583715)))); }
+vec2 V; vec4 B; float H;
+float wallZ(vec2 d){
+  float k = 1.;
+  k = max(k, d.x>0. ? d.x/(B.z-V.x) : d.x/(B.x-V.x));
+  k = max(k, d.y>0. ? d.y/(B.w-V.y) : d.y/(B.y-V.y));
+  return 1./k;
+}
+vec3 fireAt(vec3 a, vec3 f){
+  vec3 q=(a-f)/H; q.z*=1.4*H; float r=length(q);
+  return vec3(1.,.27,.045)*exp(-r*2.6)/(r*r*3.+.10);
+}
+void main(){
+  vec3 src = texture(uImg, v).rgb;
+  vec3 lin = pow(src, vec3(2.2));
+  B = vec4(uBox.x*uAsp, uBox.y, uBox.z*uAsp, uBox.w); H = B.w-B.y;
+  V = vec2(clamp(.5*uAsp, B.x+.12*(B.z-B.x), B.z-.12*(B.z-B.x)), uEye);
+  vec2 d = vec2(v.x*uAsp, v.y)-V;
+  float near = texture(uMask, v).r;
+  float zs = mix(wallZ(d), .06, near);
+  vec3 dir = vec3(d.x, -d.y, 1.);
+  vec3 hit = dir*zs;
+  float hs = V.y-uSmokeY;
+
+  // fire position: the surface that was clicked, pulled a little into the room
+  vec2 fd = vec2(uFire.x*uAsp, uFire.y)-V; float fz = wallZ(fd)*.96;
+  vec3 F = vec3(fd.x, -fd.y, 1.)*fz; float g = uGlow*uFire.z;
+
+  // surfaces: the ceiling light is lost in the smoke, so the room under it goes dark
+  float lum = dot(lin, vec3(.2126,.7152,.0722));
+  float bright = smoothstep(.80,.98,lum);
+  float dark = 1.-uLight;
+  vec3 tint = mix(vec3(1.), vec3(1.03,1.,.93), dark);
+  vec3 s = mix(lin, vec3(lum), dark*.45)*tint;
+  float lift = clamp((hit.y-hs)/H, -1., 0.);
+  float lt = uLight*mix(1., .72+.45*(-lift), dark);
+  s *= mix(lt, max(lt, .30*sqrt(uLight)), bright);
+  s += lin*bright*.9*(1.-smoothstep(0.,.9,dark))*2.;
+  s += (lin*.8+.012)*fireAt(vec3(mix(hit.xy,(d*vec2(1.,-1.)),.6), mix(hit.z,F.z,.6)), F)*g*.55;
+
+  // smoke between the camera and that surface
+  float soft = .045*H;
+  float up = max(dir.y, 1e-4);
+  float z0 = clamp((hs-.16*H)/up, 0., zs);
+  float dz = (zs-z0)/float(N);
+  float j = ign(gl_FragCoord.xy);
+  float T = 1.; vec3 sc = vec3(0.); float tau = 0.;
+  float amb = .13*uLight+.055*sqrt(uLight);
+  vec3 so = vec3(uSeed*.37, uSeed*.61, uSeed*.83);
+  // slow, sideways-stretched drifts so thick smoke is never one flat color
+  vec2 a2 = d/H; vec2 wp = vec2(n3(vec3(a2*.30,.5)+so), n3(vec3(a2*.30,.9)+so.yzx))-.5;
+  float drift = n3(vec3(a2.x*.22+wp.x*.35, a2.y*.55+wp.y*.35, .3)+so.zxy);
+  float fine = n3(vec3(a2.x*.7+wp.x*.8, a2.y*1.7+wp.y*.9, .7)+so);
+  float veil = (.42+1.05*drift+.35*(fine-.5))*mix(.45,1.,exp(-max(-d.y-hs,0.)/H*1.5));
+  for(int i=0;i<N;i++){
+    float z = z0+dz*(float(i)+j);
+    vec3 w = dir*z; vec3 q = vec3(w.x/H, w.y/H, z*1.5);
+    float wob = n3(vec3(q.x*.32,.2,q.z*.40)+so)-.5;
+    vec3 warp = vec3(n3(q*.35+so.zxy), n3(q*.35+so.yzx), 0.)-.5;
+    float wis = n3(vec3(q.x*.55, q.y*1.3, q.z*.6)+warp*.22+so);
+    float above = (w.y-hs)/H + wob*.26 + (wis-.5)*.30;
+    float body = smoothstep(-soft/H, soft/H*1.8, above);
+    float rho = uDens*body*(.45+1.1*wis)*(1.+1.3*max(above,0.)) + uHaze;
+    float dt = rho*dz;
+    float a = 1.-exp(-dt);
+    // light reaches the underside of the layer and dies quickly higher up
+    float und = exp(-max(above,0.)*3.6);
+    vec3 L = vec3(amb)*(.22+1.35*und)*(.5+wis)*veil*1.25;
+    vec3 e = uCol*L*4.2 + (uCol*.55+.05)*fireAt(w, F)*g*.75*exp(-max(above,0.)*1.5);
+    sc += T*a*e; T *= 1.-a; tau += dt;
+  }
+  // lights seen through smoke turn into a dull bloom
+  float halo = texture(uHalo, v).r;
+  sc += (uCol*1.2+.03)*halo*exp(-tau*.55)*(1.-T)*1.1*sqrt(uLight);
+  vec3 c = s*T+sc;
+  c = c/(1.+max(c-.75,0.)*.6);
+  vec3 outc = pow(max(c,0.), vec3(1./2.2));
+  float gr = ign(gl_FragCoord.yx+17.3)-.5;
+  outc += gr*(.012*dark+.004);
+  o = vec4(outc,1.);
+}
+</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const MAX = 1920;                      // same long edge as the other FACTS photos
+const CEILING_FT = 8;                  // used only for the "feet off the floor" readout
+const STAGES = [
+  { id:'clean',  label:'Clean' },
+  { id:'light',  label:'Light smoke',   set:{ h:26, d:40, l:46, z:10, g:22 } },
+  { id:'banked', label:'Banked down',   set:{ h:50, d:62, l:20, z:5, g:60 } },
+  { id:'floor',  label:'Near the floor',set:{ h:80, d:85, l:11, z:9, g:52 } },
+];
+const SLIDERS = [
+  { k:'h', label:'Smoke height', min:0, max:95, fmt:v => (CEILING_FT*(1-v/100)).toFixed(1)+' ft off floor' },
+  { k:'d', label:'Thickness', min:0, max:100, fmt:v => v+'%' },
+  { k:'l', label:'Room light', min:1, max:100, fmt:v => v+'%' },
+  { k:'z', label:'Haze under the smoke', min:0, max:50, fmt:v => v+'%' },
+  { k:'g', label:'Fire glow', min:0, max:100, fmt:v => v+'%' },
+];
+const COLORS = [
+  { id:'gray',  label:'Gray',  c:[.34,.335,.32] },
+  { id:'brown', label:'Brown', c:[.20,.145,.095] },
+  { id:'black', label:'Black', c:[.075,.07,.065] },
+];
+const HINTS = {
+  '': 'Drag up or down on the photo to move the smoke.',
+  glow: 'Click where the fire is. It can be in the next room: click the doorway.',
+  fit: 'Drag the corners onto the back wall: ceiling line at the top, floor line at the bottom.',
+  paint: 'Paint over anything close to the camera that should stand in front of the smoke.',
+  erase: 'Rub out paint you do not want.',
+};
+let rooms = [], cur = null, stage = 2, mode = '';
+const say = t => { $('msg').textContent = t || ''; };
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const freshLook = () => STAGES.map(s => s.set ? { ...s.set } : null);
+
+/* ---------- drawing ---------- */
+const glc = $('gl');
+const gl = glc.getContext('webgl2', { preserveDrawingBuffer:true, antialias:false });
+let prog, U = {};
+function initGL() {
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, `#version 300 es
+    out vec2 v; void main(){ vec2 p=vec2((gl_VertexID<<1)&2, gl_VertexID&2); v=vec2(p.x,1.-p.y); gl_Position=vec4(p*2.-1.,0.,1.); }`));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, $('fs').textContent.trim()));
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  gl.useProgram(prog);
+  const n = gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(prog, i).name; U[a] = gl.getUniformLocation(prog, a); }
+  gl.uniform1i(U.uImg, 0); gl.uniform1i(U.uHalo, 1); gl.uniform1i(U.uMask, 2); gl.uniform1i(U.uNoise, 3);
+  gl.activeTexture(gl.TEXTURE3);
+  gl.bindTexture(gl.TEXTURE_3D, gl.createTexture());
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.texImage3D(gl.TEXTURE_3D, 0, gl.R8, 64, 64, 64, 0, gl.RED, gl.UNSIGNED_BYTE, noise3());
+  for (const w of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(gl.TEXTURE_3D, w, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+}
+function noise3() {                    // soft, repeating 3D noise with a fixed seed
+  const S = 64, out = new Float32Array(S*S*S); let seed = 7;
+  const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
+  for (const [L, amp] of [[4,.5],[8,.27],[16,.15],[32,.08]]) {
+    const g = Float32Array.from({ length:L*L*L }, rnd), ix = [];
+    for (let i = 0; i < S; i++) { const f = i*L/S, a = Math.floor(f), t = f-a; ix.push([a, (a+1)%L, t*t*(3-2*t)]); }
+    let o = 0;
+    for (let z = 0; z < S; z++) for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const [x0,x1,tx] = ix[x], [y0,y1,ty] = ix[y], [z0,z1,tz] = ix[z];
+      const r = (yy,zz) => { const b = (zz*L+yy)*L; return g[b+x0]+(g[b+x1]-g[b+x0])*tx; };
+      const a = r(y0,z0)+(r(y1,z0)-r(y0,z0))*ty, b = r(y0,z1)+(r(y1,z1)-r(y0,z1))*ty;
+      out[o++] += amp*(a+(b-a)*tz);
+    }
+  }
+  let lo = 1, hi = 0; for (const v of out) { if (v < lo) lo = v; if (v > hi) hi = v; }
+  return Uint8Array.from(out, v => 255*(v-lo)/(hi-lo));
+}
+function tex(unit, source) {
+  const t = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE0+unit); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+  for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE);
+  for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.LINEAR);
+  return t;
+}
+function haloCanvas(src) {             // blurred map of the lamps and windows
+  const w = 96, h = Math.max(8, Math.round(96*src.height/src.width));
+  const c = Object.assign(document.createElement('canvas'), { width:w, height:h }), x = c.getContext('2d');
+  x.drawImage(src, 0, 0, w, h);
+  const im = x.getImageData(0,0,w,h); let a = new Float32Array(w*h);
+  for (let i = 0; i < a.length; i++) {
+    const l = (.2126*im.data[i*4]+.7152*im.data[i*4+1]+.0722*im.data[i*4+2])/255;
+    a[i] = clamp((l-.82)/.15, 0, 1);
+  }
+  const R = 5;
+  for (let pass = 0; pass < 3; pass++) for (const horiz of [true,false]) {
+    const b = new Float32Array(w*h);
+    for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) { let s = 0;
+      for (let k = -R; k <= R; k++) s += horiz ? a[yy*w+clamp(xx+k,0,w-1)] : a[clamp(yy+k,0,h-1)*w+xx];
+      b[yy*w+xx] = s/(2*R+1); }
+    a = b;
+  }
+  for (let i = 0; i < a.length; i++) { im.data[i*4] = im.data[i*4+1] = im.data[i*4+2] = 255*a[i]; im.data[i*4+3] = 255; }
+  x.putImageData(im,0,0); return c;
+}
+function render(room, st) {
+  const w = room.src.width, h = room.src.height;
+  if (glc.width !== w || glc.height !== h) { glc.width = w; glc.height = h; }
+  gl.viewport(0,0,w,h);
+  const bind = (u,t) => { gl.activeTexture(gl.TEXTURE0+u); gl.bindTexture(gl.TEXTURE_2D, t); };
+  bind(0, room.tImg); bind(1, room.tHalo); bind(2, room.tMask);
+  if (room.maskDirty) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, room.mask); room.maskDirty = false; }
+  const s = room.look[st], [L,T,R,B] = room.box, H = B-T, sy = T+H*s.h/100;
+  // the camera is always treated as being just under the smoke, the way a crew would be
+  const eye = clamp(Math.max(T+H*.42, sy+H*.09), T+.05*H, B-.04*H);
+  gl.uniform1f(U.uAsp, w/h); gl.uniform4f(U.uBox, L,T,R,B);
+  gl.uniform1f(U.uSmokeY, Math.min(sy, eye-.02*H)); gl.uniform1f(U.uEye, eye);
+  gl.uniform1f(U.uDens, 34*(s.d/100)**2); gl.uniform1f(U.uLight, (s.l/100)**1.35);
+  gl.uniform1f(U.uHaze, 2.2*s.z/100); gl.uniform1f(U.uGlow, 1.5*(s.g/100)**1.5); gl.uniform1f(U.uSeed, room.seed);
+  gl.uniform3fv(U.uCol, COLORS.find(c => c.id === room.color).c);
+  gl.uniform3f(U.uFire, room.fire ? room.fire[0] : .5, room.fire ? room.fire[1] : .5, room.fire ? 1 : 0);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+let queued = false;
+function draw() { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; paintNow(); }); }
+function paintNow() {
+  if (!cur) return;
+  const clean = !STAGES[stage].set || mode === 'fit';   // fit the box on the clean photo, where the wall is easy to see
+  $('frame').style.background = clean ? `url(${cur.url}) center/100% 100%` : '';
+  glc.style.visibility = clean ? 'hidden' : '';
+  if (!clean) render(cur, stage);
+  overlay();
+}
+
+/* ---------- screen ---------- */
+function layout() {
+  if (!cur) return;
+  const v = $('view').getBoundingClientRect(), k = Math.min(v.width/cur.src.width, v.height/cur.src.height);
+  const w = cur.src.width*k, h = cur.src.height*k;
+  Object.assign($('frame').style, { width:w+'px', height:h+'px', left:(v.width-w)/2+'px', top:(v.height-h)/2+'px' });
+}
+function overlay() {
+  const svg = $('svg'), f = $('frame'), w = f.clientWidth, h = f.clientHeight; let s = '';
+  if (mode === 'fit') {
+    const [L,T,R,B] = cur.box, x0=L*w, y0=T*h, x1=R*w, y1=B*h;
+    s += `<rect x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}" fill="rgba(56,189,248,.10)" stroke="#38bdf8" stroke-width="2"/>`;
+    for (const [a,b,c,d] of [[x0,y0,0,0],[x1,y0,w,0],[x0,y1,0,h],[x1,y1,w,h]])
+      s += `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#38bdf8" stroke-opacity=".5" stroke-dasharray="5 5"/><circle cx="${a}" cy="${b}" r="10" fill="#0b1220" stroke="#38bdf8" stroke-width="3"/>`;
+  }
+  if (mode === 'glow' && cur.fire) s += `<circle cx="${cur.fire[0]*w}" cy="${cur.fire[1]*h}" r="12" fill="none" stroke="#f59e0b" stroke-width="3"/>`;
+  svg.innerHTML = s;
+}
+function setMode(m) {
+  mode = mode === m ? '' : m;
+  for (const [id,k] of [['glowPick','glow'],['fit','fit'],['paint','paint'],['erase','erase']]) $(id).classList.toggle('on', mode === k);
+  $('fit').textContent = mode === 'fit' ? 'Done' : 'Show the box';
+  $('frame').classList.toggle('pick', !!mode);
+  $('maskView').hidden = !(mode === 'paint' || mode === 'erase');
+  $('hint').textContent = cur ? HINTS[mode] : '';
+  if (cur) { showMask(); draw(); }
+}
+function showMask() {
+  const m = $('maskView'); m.width = cur.mask.width; m.height = cur.mask.height;
+  const x = m.getContext('2d'); x.drawImage(cur.mask, 0, 0);
+  const im = x.getImageData(0,0,m.width,m.height);
+  for (let i = 0; i < im.data.length; i += 4) { const a = im.data[i]; im.data[i]=56; im.data[i+1]=189; im.data[i+2]=248; im.data[i+3]=a; }
+  x.putImageData(im,0,0);
+}
+function ui() {
+  const any = rooms.length > 0;
+  $('drop').hidden = any; $('frame').hidden = !any; $('stages').hidden = !any; $('panel').hidden = !any;
+  $('rooms').hidden = rooms.length < 2; $('saveAll').hidden = rooms.length < 2; $('copyLook').hidden = rooms.length < 2;
+  $('saveOne').disabled = $('saveSet').disabled = !any;
+  if (!any) return;
+  $('stages').innerHTML = ''; STAGES.forEach((s,i) => {
+    const b = document.createElement('button'); b.textContent = s.label; b.className = i === stage ? 'on' : '';
+    b.setAttribute('aria-pressed', i === stage); b.onclick = () => { stage = i; ui(); }; $('stages').append(b); });
+  const look = cur.look[stage];
+  for (const s of SLIDERS) { const el = $('s_'+s.k); el.disabled = !look || (s.k === 'g' && !cur.fire);
+    el.value = look ? look[s.k] : s.min;
+    $('o_'+s.k).textContent = !look ? '' : s.k === 'g' && !cur.fire ? 'place the fire first' : s.fmt(look[s.k]); }
+  $('reset').disabled = !look; $('glowOff').disabled = !cur.fire;
+  for (const b of $('colors').children) b.classList.toggle('on', b.dataset.id === cur.color);
+  if (document.activeElement !== $('name')) $('name').value = cur.name;
+  $('rooms').innerHTML = ''; rooms.forEach(r => {
+    const b = document.createElement('button'), i = new Image(); i.src = r.url; i.alt = r.name; b.append(i);
+    b.className = r === cur ? 'on' : ''; b.onclick = () => { cur = r; if (mode) setMode(mode); ui(); }; $('rooms').append(b); });
+  $('hint').textContent = HINTS[mode];
+  layout(); draw();
+}
+for (const s of SLIDERS) {
+  const l = document.createElement('label'); l.className = 's';
+  l.innerHTML = `<span>${s.label}<output id="o_${s.k}"></output></span><input type="range" id="s_${s.k}" min="${s.min}" max="${s.max}">`;
+  $('sliders').append(l);
+  l.querySelector('input').oninput = e => setLook(s.k, +e.target.value);
+}
+function setLook(k, v) {
+  const look = cur.look[stage]; if (!look) return;
+  look[k] = v; $('s_'+k).value = v; $('o_'+k).textContent = SLIDERS.find(s => s.k === k).fmt(v); draw();
+}
+for (const c of COLORS) {
+  const b = document.createElement('button'); b.textContent = c.label; b.dataset.id = c.id;
+  b.onclick = () => { cur.color = c.id; ui(); }; $('colors').append(b);
+}
+$('reset').onclick = () => { cur.look[stage] = { ...STAGES[stage].set }; ui(); };
+$('glowPick').onclick = () => setMode('glow');
+$('glowOff').onclick = () => { cur.fire = null; if (mode === 'glow') setMode('glow'); ui(); };
+$('fit').onclick = () => setMode('fit');
+$('paint').onclick = () => setMode('paint');
+$('erase').onclick = () => setMode('erase');
+$('wipe').onclick = () => { const x = cur.mask.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0,0,cur.mask.width,cur.mask.height); cur.maskDirty = true; showMask(); draw(); };
+$('reroll').onclick = () => { cur.seed = Math.random()*10; draw(); };
+$('name').oninput = e => { cur.name = e.target.value; };
+$('copyLook').onclick = () => { for (const r of rooms) if (r !== cur) { r.look = structuredClone(cur.look); r.color = cur.color; } say('Every room now uses this look.'); };
+
+/* ---------- mouse and touch on the photo ---------- */
+let drag = null;
+const at = e => { const r = $('frame').getBoundingClientRect(); return [clamp((e.clientX-r.left)/r.width,0,1), clamp((e.clientY-r.top)/r.height,0,1)]; };
+$('frame').onpointerdown = e => {
+  if (e.button) return;
+  e.preventDefault(); $('frame').setPointerCapture(e.pointerId); const p = at(e);
+  if (mode === 'glow') { cur.fire = p; if (!STAGES[stage].set) stage = 2; ui(); }
+  else if (mode === 'fit') {
+    const b = cur.box, w = $('frame').clientWidth, h = $('frame').clientHeight; let best = 1e9;
+    for (const xi of [0,2]) for (const yi of [1,3]) { const d = Math.hypot((b[xi]-p[0])*w, (b[yi]-p[1])*h); if (d < best) { best = d; drag = { xi, yi }; } }
+  }
+  else if (mode) { drag = { last:p }; brush(p,p); }
+  else if (cur.look[stage]) drag = { y:p[1], h:cur.look[stage].h };
+};
+$('frame').onpointermove = e => {
+  if (!drag) return; const p = at(e), b = cur.box;
+  if (mode === 'fit') {
+    b[drag.xi] = drag.xi ? Math.max(p[0], b[0]+.1) : Math.min(p[0], b[2]-.1);
+    b[drag.yi] = drag.yi === 3 ? Math.max(p[1], b[1]+.1) : Math.min(p[1], b[3]-.1);
+    draw();
+  } else if (mode) { brush(drag.last, p); drag.last = p; }
+  else setLook('h', Math.round(clamp(drag.h+100*(p[1]-drag.y)/(b[3]-b[1]), 0, 95)));
+};
+$('frame').onpointerup = $('frame').onpointercancel = () => { drag = null; };
+function brush(a, b) {
+  const m = cur.mask, x = m.getContext('2d');
+  x.strokeStyle = mode === 'erase' ? '#000' : '#fff'; x.lineCap = 'round'; x.lineWidth = Math.max(m.width,m.height)*.035;
+  x.beginPath(); x.moveTo(a[0]*m.width, a[1]*m.height); x.lineTo(b[0]*m.width+.01, b[1]*m.height); x.stroke();
+  cur.maskDirty = true; showMask(); draw();
+}
+
+/* ---------- photos in ---------- */
+async function addFiles(list) {
+  const files = [...list]; let bad = 0, first = null;
+  if (!files.length) return;
+  say('Opening…');
+  for (const f of files) {
+    let bmp; try { bmp = await createImageBitmap(f); } catch { bad++; continue; }
+    const k = Math.min(1, MAX/Math.max(bmp.width,bmp.height));
+    const src = Object.assign(document.createElement('canvas'), { width:Math.round(bmp.width*k), height:Math.round(bmp.height*k) });
+    const sx = src.getContext('2d'); sx.imageSmoothingQuality = 'high'; sx.drawImage(bmp,0,0,src.width,src.height); bmp.close();
+    const mk = 480/Math.max(src.width,src.height);
+    const mask = Object.assign(document.createElement('canvas'), { width:Math.round(src.width*mk), height:Math.round(src.height*mk) });
+    const mx = mask.getContext('2d', { willReadFrequently:true }); mx.fillStyle = '#000'; mx.fillRect(0,0,mask.width,mask.height);
+    const jpg = await new Promise(r => src.toBlob(r, 'image/jpeg', .92));
+    const room = { name:f.name.replace(/\.[^.]+$/, ''), src, mask, jpg, url:URL.createObjectURL(jpg), maskDirty:false,
+      box: src.height > src.width ? [.2,.27,.8,.62] : [.22,.2,.78,.72], fire:null, seed:Math.random()*10,
+      look: cur ? structuredClone(cur.look) : freshLook(), color: cur ? cur.color : 'brown',
+      tImg:tex(0,src), tHalo:tex(1,haloCanvas(src)), tMask:tex(2,mask) };
+    rooms.push(room); first ||= room;
+  }
+  if (first) cur = first;
+  say(bad ? `${bad} file${bad>1?'s':''} would not open. Use JPG or PNG (iPhone HEIC photos need converting first).` : '');
+  if (first) { if (mode !== 'fit') setMode('fit'); ui(); }
+}
+$('add').onclick = () => $('file').click();
+$('file').onchange = e => { addFiles(e.target.files); };
+$('file').onclick = e => { e.target.value = ''; };
+addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('over'); });
+addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('over'); });
+addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('over'); if (gl) addFiles(e.dataTransfer.files); });
+addEventListener('resize', () => { layout(); draw(); });
+
+/* ---------- pictures out ---------- */
+const slug = s => s.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') || 'room';
+async function shot(room, st) {
+  if (!STAGES[st].set) return room.jpg;
+  render(room, st);
+  const b = await new Promise(r => glc.toBlob(r, 'image/jpeg', .92));
+  if (!b) throw new Error('The browser could not save the picture.');
+  return b;
+}
+function download(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+const CRC = Uint32Array.from({ length:256 }, (_,n) => { for (let k = 0; k < 8; k++) n = n&1 ? 0xEDB88320^(n>>>1) : n>>>1; return n>>>0; });
+async function zip(files) {            // plain "stored" zip; JPGs do not shrink further
+  const parts = [], dir = []; let off = 0;
+  for (const [name, blob] of files) {
+    const d = new Uint8Array(await blob.arrayBuffer()), n = new TextEncoder().encode(name); let c = ~0;
+    for (const b of d) c = CRC[(c^b)&255]^(c>>>8);
+    c = ~c>>>0;
+    const head = (sig, extra) => { const v = new DataView(new ArrayBuffer(extra ? 46 : 30)); let p = 0;
+      const u2 = x => { v.setUint16(p,x,true); p += 2; }, u4 = x => { v.setUint32(p,x,true); p += 4; };
+      u4(sig); if (extra) u2(20); u2(20); u2(0); u2(0); u2(0); u2(33); u4(c); u4(d.length); u4(d.length); u2(n.length); u2(0);
+      if (extra) { u2(0); u2(0); u2(0); u4(0); u4(off); } return v; };
+    dir.push(head(0x02014b50, true), n); parts.push(head(0x04034b50, false), n, d); off += 30+n.length+d.length;
+  }
+  const size = dir.reduce((a,x) => a+x.byteLength, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true); e.setUint16(8,files.length,true); e.setUint16(10,files.length,true); e.setUint32(12,size,true); e.setUint32(16,off,true);
+  return new Blob([...parts, ...dir, e], { type:'application/zip' });
+}
+async function save(list, label) {
+  const btns = ['saveOne','saveSet','saveAll'].map($); btns.forEach(b => b.disabled = true); say('Saving…');
+  try {
+    const used = {}, files = [];
+    for (const r of list) {
+      let base = slug(r.name); used[base] = (used[base]||0)+1; if (used[base] > 1) base += '-'+used[base];
+      for (let i = 0; i < STAGES.length; i++) files.push([`${base}-${i}-${STAGES[i].id}.jpg`, await shot(r,i)]);
+    }
+    download(await zip(files), label+'.zip'); say(`Saved ${files.length} pictures in ${label}.zip.`);
+  } catch (e) { say('Save failed: '+e.message); }
+  btns.forEach(b => b.disabled = false); draw();
+}
+$('saveOne').onclick = async () => { try { const n = `${slug(cur.name)}-${stage}-${STAGES[stage].id}.jpg`; download(await shot(cur,stage), n); say('Saved '+n+'.'); } catch (e) { say('Save failed: '+e.message); } };
+$('saveSet').onclick = () => save([cur], slug(cur.name)+'-smoke');
+$('saveAll').onclick = () => save(rooms, 'rooms-smoke');
+
+if (!gl) { $('add').disabled = true; say('This browser cannot draw the smoke (WebGL 2 is off). Try a current Chrome, Edge, Firefox or Safari.'); }
+else initGL();
+</script>
+</body>
+</html>
