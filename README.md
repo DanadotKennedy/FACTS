@@ -65,6 +65,15 @@ The engine never names a department. Department name, unit IDs and run cards all
 
 **Planned, not built:** each department folder is self-contained so it can later be locked with a shared department password (encrypted as a unit and decrypted in the browser), while the engine stays public.
 
+## Smoke tool (interior photos)
+
+`smoke.html` puts banked-down smoke into a clean room photo. Double-click it, no internet needed, and photos never leave the computer.
+
+1. Drop in one or more clean room photos.
+2. Drag the blue box onto the back wall (ceiling line to floor line) and press **Done**.
+3. Optional: **Place the fire** for an orange glow, and drag on the photo to move the smoke.
+4. **Save the set** gives a zip with `room-0-clean.jpg`, `room-1-light.jpg`, `room-2-banked.jpg` and `room-3-floor.jpg`.
+
 ## Adding a scenario
 
 1. Copy `departments/_scenario-template` to `departments/<department>/<incident number>` (for example `departments/fairview/26-0751234`).
