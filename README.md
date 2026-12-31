@@ -65,6 +65,17 @@ The engine never names a department. Department name, unit IDs and run cards all
 
 **Planned, not built:** each department folder is self-contained so it can later be locked with a shared department password (encrypted as a unit and decrypted in the browser), while the engine stays public.
 
+## Unifier (outside photos)
+
+`unify.html` gives every outside photo of an address the same sky, light and color. Double-click it, no internet needed, and photos never leave the computer. It only recolors, so the house and street cannot change shape.
+
+1. Drop in all the outside photos of one address, clean ones without smoke if you have them.
+2. Pick a look: **Overcast**, **Clear day**, **Storm coming**, **Dusk** or **Night**. Or press **Match the rest to this** under the photo you like best.
+3. If the sky is wrong somewhere, press **Enlarge** and paint it with **This is sky** or **Not sky**. If the photo already has smoke, paint it with **Smoke**.
+4. **Save them all** gives a zip, such as `turn-overcast.jpg`.
+
+Overcast hides the most differences. Hard sun shadows get softer but do not go away, and roads stay wet or dry as they were. Night photos cannot be turned into day.
+
 ## Smoke tool (interior photos)
 
 `smoke.html` puts banked-down smoke into a clean room photo. Double-click it, no internet needed, and photos never leave the computer.

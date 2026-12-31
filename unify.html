@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FACTS Unifier</title>
+<!-- Self-contained: no internet, no upload. Photos never leave this computer.
+     How it works: find the sky, swap in a drawn one, then pull every photo's exposure, contrast,
+     white balance and greens to the same targets. It only recolors pixels below the sky line,
+     so houses, windows, driveways and vehicles cannot move or change shape. -->
+<style>
+:root {
+  --bg:#0b1220; --bar:#080e1a; --panel:#111a2c; --card:#182338; --border:#26344d; --text:#f1f5f9;
+  --dim:#a3b1c6; --cyan:#38bdf8; --cyan-d:#0e7490; --amber:#f59e0b;
+}
+* { box-sizing:border-box; }
+html,body { height:100%; margin:0; }
+body { background:var(--bg); color:var(--text); font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  display:flex; flex-direction:column; }
+[hidden] { display:none !important; }
+button { font:inherit; font-weight:600; color:inherit; background:var(--card); border:1px solid var(--border);
+  border-radius:8px; padding:7px 12px; cursor:pointer; }
+button:hover:not(:disabled) { border-color:var(--cyan); }
+button:disabled { opacity:.45; cursor:default; }
+button.on { background:var(--cyan-d); border-color:var(--cyan); }
+button.go { background:var(--amber); border-color:var(--amber); color:#111; }
+:focus-visible { outline:2px solid var(--cyan); outline-offset:2px; }
+header { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:8px 12px; background:var(--bar); border-bottom:1px solid var(--border); }
+h1 { font-size:15px; margin:0 8px 0 0; }
+#msg { flex:1 1 160px; color:var(--dim); min-width:0; }
+main { flex:1; display:flex; min-height:0; }
+#work { flex:1; display:flex; flex-direction:column; min-width:0; min-height:0; }
+#looks { display:flex; gap:6px; padding:10px 12px 0; flex-wrap:wrap; }
+#looks button { flex:1 1 100px; }
+#view { flex:1; min-height:0; margin:10px 12px; overflow:auto; position:relative; }
+#drop { position:absolute; inset:0; border:2px dashed var(--border); border-radius:14px; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:10px; text-align:center; padding:20px; background:var(--panel); }
+#drop b { font-size:20px; }
+#drop span { color:var(--dim); max-width:50ch; }
+body.over #view { outline:3px solid var(--cyan); }
+#grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr)); gap:10px; align-items:start; }
+#grid.one { display:block; }
+#grid.one figure:not(.sel) { display:none; }
+figure { margin:0; background:var(--card); border:2px solid var(--border); border-radius:8px; overflow:hidden; }
+figure.sel { border-color:var(--cyan); }
+.pic { position:relative; cursor:pointer; }
+.pic canvas { display:block; width:100%; }
+.pic .mask { position:absolute; inset:0; height:100%; opacity:.5; pointer-events:none; }
+#grid.one .pic { touch-action:none; cursor:crosshair; }
+#grid.one .pic.idle { cursor:default; }
+figcaption { display:flex; gap:6px; align-items:center; padding:5px 6px 5px 10px; }
+figcaption span { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+figcaption button { padding:3px 9px; font-size:13px; }
+#hint { padding:0 12px 10px; color:var(--dim); min-height:30px; }
+aside { width:310px; flex:none; background:var(--panel); border-left:1px solid var(--border); padding:12px; overflow:auto; }
+aside h2 { font-size:13px; margin:18px 0 6px; color:var(--cyan); }
+aside h2:first-child { margin-top:0; }
+label.s { display:block; margin:9px 0; }
+label.s span { display:flex; justify-content:space-between; }
+label.s output { color:var(--dim); font-variant-numeric:tabular-nums; }
+input[type=range] { width:100%; accent-color:var(--cyan); margin:3px 0 0; }
+.row { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
+.row button { flex:1; }
+aside p { margin:4px 0 8px; color:var(--dim); font-size:13px; }
+@media (max-width:760px) {
+  main { flex-direction:column; overflow:auto; } #work { flex:none; min-height:60vh; } #view { flex:1 0 auto; min-height:46vh; }
+  aside { width:auto; border-left:0; border-top:1px solid var(--border); overflow:visible; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>FACTS Unifier</h1>
+  <button id="add">Add photos</button>
+  <span id="msg" role="status"></span>
+  <button id="compare" disabled>Show originals</button>
+  <button id="saveAll" class="go" disabled>Save them all</button>
+  <input type="file" id="file" accept="image/*" multiple hidden>
+</header>
+<main>
+  <div id="work">
+    <div id="looks" hidden></div>
+    <div id="view">
+      <div id="drop">
+        <b>Drop every outside photo of one address here</b>
+        <span>Street View, tax roll, your own shots. They all come out with the same sky and light. They stay on this computer; nothing is uploaded.</span>
+      </div>
+      <div id="grid" hidden></div>
+    </div>
+    <div id="hint"></div>
+  </div>
+  <aside id="panel" hidden>
+    <h2>Every photo</h2>
+    <div id="setSliders"></div>
+    <div class="row"><button id="reset">Reset</button><button id="reroll">New clouds</button></div>
+    <h2>Only the selected photo</h2>
+    <p id="who"></p>
+    <div id="oneSliders"></div>
+    <div class="row"><button id="keepSky">Keep its own sky</button></div>
+    <h2>Fix the sky</h2>
+    <p>If the new sky spills onto a house, or misses a patch, paint it here. Blue shows what counts as sky. Use Smoke if the photo already has smoke in it.</p>
+    <div class="row"><button id="isSky">This is sky</button><button id="notSky">Not sky</button><button id="isSmoke">Smoke</button><button id="wipe">Undo paint</button></div>
+  </aside>
+</main>
+
+<script id="fs" type="x-shader">#version 300 es
+precision highp float;
+uniform sampler2D uImg, uMapA, uMapB, uFix;
+uniform vec2 uRes; uniform float uHorizon, uSeed, uKeepSky, uBlue, uAmt, uSoft, uBright, uColor, uNight, uRig;
+uniform vec3 uWB;                       // per photo: makes its grays neutral
+uniform vec4 uStat, uGoal;              // median (stops), spread (stops), saturation, green hue
+uniform vec3 uTint;                     // color of the light
+uniform vec3 uTop, uLow, uCloudHi, uCloudLo; uniform float uCover, uSharp, uRise;
+in vec2 v; out vec4 o;
+const vec3 LW = vec3(.2126,.7152,.0722);
+float hash(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*f*(f*(f*6.-15.)+10.);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
+float fbm(vec2 p){ float a=.5, s=0.; mat2 m=mat2(1.6,1.2,-1.2,1.6); for(int i=0;i<6;i++){ s+=a*vn(p); p=m*p+3.7; a*=.5; } return s/.984; }
+float cloud(vec2 p){ vec2 w=vec2(fbm(p*.7+uSeed), fbm(p*.7+uSeed+9.2)); return fbm(p+1.1*w+uSeed*3.); }
+vec3 skyAt(vec2 uv){
+  float up = max(uHorizon-uv.y, 0.);                    // height above the horizon, in picture heights
+  float asp = uRes.x/uRes.y;
+  float d = 1./(up+.30);                                // clouds flatten and shrink toward the horizon
+  vec2 p = vec2((uv.x-.5)*asp*d*1.35, d*2.1);
+  vec3 c = mix(uLow, uTop, smoothstep(0.,uRise,up));
+  float n = cloud(p), n2 = cloud(p+vec2(.16,-.22));
+  float body = smoothstep(1.-uCover-uSharp, 1.-uCover+uSharp, n*1.25-.12);
+  float shade = clamp(.55+(n2-n)*2.6+(.5-n)*.9, 0., 1.);
+  vec3 cl = mix(uCloudLo, uCloudHi, shade);
+  float far = smoothstep(.0,.32,up);
+  cl = mix(mix(uLow,uCloudHi,.35), cl, .3+.7*far);
+  return mix(c, cl, body);
+}
+vec3 rgb2hsv(vec3 c){ vec4 K=vec4(0.,-1./3.,2./3.,-1.); vec4 p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g));
+  vec4 q=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r)); float d=q.x-min(q.w,q.y);
+  return vec3(abs(q.z+(q.w-q.y)/(6.*d+1e-6)), d/(q.x+1e-6), q.x); }
+vec3 hsv2rgb(vec3 c){ vec3 p=abs(fract(c.xxx+vec3(1.,2./3.,1./3.))*6.-3.); return c.z*mix(vec3(1.),clamp(p-1.,0.,1.),c.y); }
+void main(){
+  vec3 src = texture(uImg, v).rgb;
+  vec4 A = texture(uMapA, v), S = texture(uMapB, v);    // A: guided filter a,b, sky region; S: old sky color + brightness
+  vec4 fix = texture(uFix, v);
+  // ---- how much of this pixel is sky ----
+  // White clouds and blue sky are both strong in blue; branches, roofs and smoke are not.
+  float ratio = src.b/max(S.b,.05);
+  float a = smoothstep(.42,.86,ratio);
+  float bl = clamp((src.b-src.r)/max(S.b-S.r,.05),0.,1.5);
+  a = mix(a, smoothstep(.12,.7,bl)*smoothstep(.2,.5,ratio), uBlue)*max(A.b, fix.r);      // painted as sky: branches in front of it still stay
+  // painted as smoke: thin smoke lets the new sky through, thick smoke covers it
+  float thru = clamp((ratio-.30)/.62,0.,1.); a = mix(a, thru*thru, fix.b*step(.01,S.b));
+  a *= 1.-fix.g; a *= 1.-uKeepSky;
+  // take the old sky's color back out of leaf edges and smoke
+  vec3 land = mix(src, clamp((src-a*S.rgb)/max(1.-a,.12), 0., 1.), step(.004,a));
+  land = min(land, mix(vec3(1.), src*1.05+.02, step(.004,a)));
+  // ---- light on everything that is not sky ----
+  vec3 lin = pow(land, vec3(2.2));
+  float L = dot(lin, LW), l = log2(L+.003);
+  vec3 h0 = rgb2hsv(land);
+  float flame = smoothstep(.55,.75,h0.y)*smoothstep(.6,.85,h0.z)*smoothstep(.005,.03,h0.x)*(1.-smoothstep(.10,.135,h0.x));
+  float base = clamp(A.r*l+A.g, l-2.5, l+2.5), det = l-base;
+  float k = clamp(uGoal.y/max(uStat.y,.3), .45, 1.5);
+  float dev = base-uStat.x;
+  // hard sun shadows: lift the band just under the middle, leave true blacks (windows, cab) black
+  float sh = uSoft*k;
+  float ndev = dev*k;
+  ndev += sh*.95*smoothstep(0.,1.6,-dev)*(1.-smoothstep(2.2,5.,-dev));
+  ndev -= uSoft*.45*smoothstep(.4,2.2,dev);
+  float nl = uGoal.x+ndev+det;
+  vec3 c = lin*uWB; c *= L/max(dot(c,LW),1e-5);
+  c *= exp2(min(nl-l, 1.0));
+  // greens and saturation toward the shared targets
+  vec3 g = pow(clamp(c,0.,4.), vec3(1./2.2)); float mx = max(1.,max(g.r,max(g.g,g.b)));
+  vec3 h = rgb2hsv(g/mx);
+  float veg = smoothstep(.12,.18,h.x)*(1.-smoothstep(.38,.46,h.x))*smoothstep(.08,.2,h.y);
+  h.x += veg*clamp(uGoal.w-uStat.w,-.025,.025);
+  h.y = clamp(h.y*clamp(uGoal.z/max(uStat.z,.05), .6, 1.15), 0., 1.);
+  c = pow(hsv2rgb(h)*mx, vec3(2.2));
+  c = mix(lin, c, uAmt);
+  float lm = dot(c,LW);
+  c = mix(vec3(lm), c, uColor);
+  c *= mix(vec3(1.), uTint, uAmt);
+  // night: only what the rig and the street light reach stays readable
+  vec2 q = (v-vec2(.5,.68))*vec2(1.05,1.5);
+  float pool = exp(-dot(q,q)*5.);
+  c *= mix(1., .16+uRig*1.15*pool, uNight*uAmt);
+  c += c*vec3(.35,.12,-.05)*pool*uRig*uNight;
+  c *= exp2(uBright);
+  c = mix(c, .6+.4*(1.-exp(-(c-.6)/.4)), step(.6,c));  // bright concrete rolls off instead of burning out
+  c = mix(c, lin, flame);                               // open flame keeps its own light
+  // ---- new sky ----
+  vec3 sky = pow(skyAt(v), vec3(2.2))*exp2(uBright*.5);
+  sky = mix(pow(src,vec3(2.2)), sky, uAmt);
+  c = mix(c, sky, a);
+  vec3 outc = pow(max(c,0.), vec3(1./2.2));
+  outc += (hash(gl_FragCoord.xy)-.5)*(.012*a+.006*uNight);
+  o = vec4(outc,1.);
+}
+</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const MAX = 1920, AN = 640;            // saved size (same as the other FACTS photos), and the size used for analysis
+const hex = s => [1,3,5].map(i => parseInt(s.slice(i,i+2),16)/255);
+// goal: how bright (stops), how contrasty (stops), how colorful, hue of the greens
+const LOOKS = [
+  { id:'overcast', label:'Overcast', goal:[-3.0,2.0,.27,.225], tint:[.975,1,1.03], soft:.55,
+    top:'#aab2bb', low:'#d5d9dc', hi:'#dadee1', lo:'#a3abb4', cover:.86, sharp:.42 },
+  { id:'clear', label:'Clear day', goal:[-2.65,2.5,.36,.215], tint:[1.04,1,.94], soft:0,
+    top:'#3f79bd', low:'#b9d3e6', hi:'#fbfbfa', lo:'#bcc6d2', cover:.40, sharp:.12 },
+  { id:'storm', label:'Storm coming', goal:[-3.75,1.9,.24,.225], tint:[.93,1,1.07], soft:.8,
+    top:'#4a525d', low:'#a0a8ae', hi:'#8b949d', lo:'#3b424d', cover:.80, sharp:.24 },
+  { id:'dusk', label:'Dusk', goal:[-4.9,2.0,.25,.225], tint:[.92,.96,1.20], soft:.8,
+    top:'#33425f', low:'#c39a88', hi:'#8f8595', lo:'#39435c', cover:.55, sharp:.22, rise:.4 },
+  { id:'night', label:'Night', goal:[-3.9,2.0,.20,.225], tint:[.82,.95,1.28], soft:.7, night:1,
+    top:'#05080f', low:'#141a26', hi:'#161c28', lo:'#070a12', cover:.55, sharp:.3 },
+];
+const SET = [
+  { k:'amt',   label:'Strength', min:0, max:100, def:() => 100, fmt:v => v+'%' },
+  { k:'soft',  label:'Soften sun shadows', min:0, max:100, def:l => Math.round(100*l.soft), fmt:v => v+'%' },
+  { k:'bright',label:'Brightness', min:-100, max:100, def:() => 0, fmt:v => (v>0?'+':'')+v },
+  { k:'color', label:'Color', min:0, max:160, def:() => 100, fmt:v => v+'%' },
+  { k:'cover', label:'Clouds', min:0, max:100, def:l => Math.round(100*l.cover), fmt:v => v+'%' },
+  { k:'rig',   label:'Light on the scene', min:0, max:100, def:() => 55, fmt:v => v+'%', night:true },
+];
+const ONE = [{ k:'bright', label:'Brightness', min:-100, max:100, fmt:v => (v>0?'+':'')+v }];
+let photos = [], sel = null, big = false, before = false, look = LOOKS[0], set = {}, seed = 3.1, brushMode = '';
+const say = t => { $('msg').textContent = t || ''; };
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const defaults = l => Object.fromEntries(SET.map(s => [s.k, s.def(l)]));
+set = defaults(look);
+const canvas = (w,h) => Object.assign(document.createElement('canvas'), { width:w, height:h });
+
+/* ---------- looking at a photo ---------- */
+function blur(src, w, h, r) {          // box blur by running sums, edges repeated
+  const t = new Float32Array(w*h), o = new Float32Array(w*h), n = 2*r+1;
+  for (let y = 0; y < h; y++) { let s = 0, i = y*w; for (let k = -r; k <= r; k++) s += src[i+clamp(k,0,w-1)];
+    for (let x = 0; x < w; x++) { t[i+x] = s/n; s += src[i+Math.min(w-1,x+r+1)]-src[i+Math.max(0,x-r)]; } }
+  for (let x = 0; x < w; x++) { let s = 0; for (let k = -r; k <= r; k++) s += t[clamp(k,0,h-1)*w+x];
+    for (let y = 0; y < h; y++) { o[y*w+x] = s/n; s += t[Math.min(h-1,y+r+1)*w+x]-t[Math.max(0,y-r)*w+x]; } }
+  return o;
+}
+function groups(on, w, h) {            // connected patches, 4-neighbor
+  const id = new Int32Array(w*h), list = [null], st = new Int32Array(w*h);
+  for (let i = 0; i < on.length; i++) if (on[i] && !id[i]) {
+    const n = list.length, g = { area:0, sy:0, top:h, bottom:0 }; let p = 0; st[p++] = i; id[i] = n;
+    while (p) { const q = st[--p], x = q%w, y = (q-x)/w; g.area++; g.sy += y; if (y < g.top) g.top = y; if (y > g.bottom) g.bottom = y;
+      if (x && on[q-1] && !id[q-1]) { id[q-1] = n; st[p++] = q-1; }
+      if (x < w-1 && on[q+1] && !id[q+1]) { id[q+1] = n; st[p++] = q+1; }
+      if (y && on[q-w] && !id[q-w]) { id[q-w] = n; st[p++] = q-w; }
+      if (y < h-1 && on[q+w] && !id[q+w]) { id[q+w] = n; st[p++] = q+w; } }
+    list.push(g);
+  }
+  return { id, list };
+}
+const pct = (arr, p) => arr.length ? arr[Math.floor(clamp(p,0,.999)*arr.length)] : 0;
+function analyze(src) {
+  const kk = Math.min(1, AN/Math.max(src.width,src.height)), w = Math.round(src.width*kk), h = Math.round(src.height*kk), N = w*h;
+  const c = canvas(w,h), x = c.getContext('2d', { willReadFrequently:true }); x.imageSmoothingQuality = 'high'; x.drawImage(src,0,0,w,h);
+  const d = x.getImageData(0,0,w,h).data;
+  const R = new Float32Array(N), G = new Float32Array(N), B = new Float32Array(N), Y = new Float32Array(N);
+  for (let i = 0; i < N; i++) { R[i] = d[i*4]/255; G[i] = d[i*4+1]/255; B[i] = d[i*4+2]/255; Y[i] = .2126*R[i]+.7152*G[i]+.0722*B[i]; }
+
+  // 1. skyish color: blue or neutral, never warm or green
+  const mean = blur(Y,w,h,2), sq = blur(Y.map(v => v*v),w,h,2);
+  const skyish = i => B[i]-R[i] > -.035 && B[i]-G[i] > -.03 && (G[i]-R[i] > -.02);
+  const low = []; for (let i = Math.floor(N*.55); i < N; i++) low.push(Y[i]); low.sort((a,b) => a-b);
+  const floorY = Math.max(.26, pct(low,.5)*.95);
+  // 2. seeds: big smooth patches in the upper part of the photo
+  const seed = new Uint8Array(N);
+  for (let i = 0; i < N; i++) { const sd = Math.sqrt(Math.max(0, sq[i]-mean[i]*mean[i])); seed[i] = skyish(i) && Y[i] > floorY && sd < .028 && i < N*.62 ? 1 : 0; }
+  const s = groups(seed,w,h); let best = 0;
+  const gB = new Float32Array(s.list.length); for (let i = 0; i < N; i++) gB[s.id[i]] += B[i];
+  for (const g of s.list) if (g && g.sy/g.area < h*.42) { g.score = g.area*(1.2-g.sy/g.area/h); best = Math.max(best, g.score); }
+  const core = new Uint8Array(N); let coreN = 0, bs = [], allBlue = false;
+  if (best > N*.001) {
+    const main = s.list.findIndex(g => g && g.score === best), mB = gB[main]/s.list[main].area;
+    // a cloudless blue sky is easy to tell apart, so metal roofs and gray smoke are ruled out by color
+    const tone = []; for (let i = 0; i < N; i++) if (s.id[i] === main) tone.push(B[i]-R[i]);
+    tone.sort((a,b) => a-b); allBlue = pct(tone,.2) > .13;
+    // gray smoke is smooth like sky but darker, so dark patches do not count
+    const good = s.list.map((g,n) => g && g.score > Math.max(best*.02,60) && gB[n]/g.area > mB*.72);
+    for (let i = 0; i < N; i++) if (s.id[i] && good[s.id[i]] && (!allBlue || B[i]-R[i] > .1)) { core[i] = 1; coreN++; bs.push(B[i]); }
+  }
+  // cloudless sky seen only through trees has no smooth patch at all: go by blueness, not smoothness
+  let blueN = 0, cloudN = 0; const topN = Math.floor(N*.22);
+  for (let i = 0; i < topN; i++) { if (B[i]-R[i] > .16 && B[i]-G[i] > .04 && B[i] > .45) blueN++; else if (seed[i]) cloudN++; }
+  if (blueN > topN*.04 && cloudN < blueN*.35) {
+    allBlue = true; coreN = 0; bs = [];
+    for (let i = 0; i < N; i++) { core[i] = i < N*.45 && B[i]-R[i] > .16 && B[i]-G[i] > .04 && B[i] > .45 ? 1 : 0; if (core[i]) { coreN++; bs.push(B[i]); } }
+  }
+  bs.sort((a,b) => a-b); const skyB = pct(bs,.5);
+  // 3. grow: gaps between branches and smoke edges close to the real sky
+  const region = new Float32Array(N); let horizon = .45;
+  if (coreN) {
+    const cand = new Uint8Array(N);
+    for (let i = 0; i < N; i++) cand[i] = core[i] || (allBlue ? B[i]-R[i] > .07 && B[i] > skyB*.42 : skyish(i) && B[i] > skyB*.66 && Y[i] > floorY*.8) ? 1 : 0;
+    // how far down the sky reaches, column by column; loose patches only count above that line
+    const reach = new Float32Array(w), g2 = groups(cand,w,h), hasCore = new Uint8Array(g2.list.length), rows = [], keep = new Float32Array(N);
+    for (let i = 0; i < N; i++) if (core[i]) { hasCore[g2.id[i]] = 1; const y = Math.floor(i/w); reach[i%w] = Math.max(reach[i%w], y); rows.push(y); }
+    rows.sort((a,b) => a-b); const all = pct(rows,.97), win = Math.round(w*.06);
+    horizon = clamp(all/h+.06, .28, .7);
+    for (let i = 0; i < N; i++) { const n = g2.id[i]; if (!n) continue;
+      if (core[i]) { keep[i] = 1; continue; }
+      const cx = i%w, y = (i-cx)/w, ww = win; let lim = 0; for (let q = Math.max(0,cx-ww); q <= Math.min(w-1,cx+ww); q += 2) lim = Math.max(lim,reach[q]);
+      if (hasCore[n] ? y <= Math.max(lim, all*.85) : g2.list[n].area < N*.004 && y < (allBlue ? Math.max(lim, h*.42) : Math.max(lim, Math.min(all, h*.3)))) keep[i] = 1; }
+    // widen a little so half-covered pixels (twigs, smoke) are handled too; the shader decides pixel by pixel
+    const wide = blur(keep,w,h,4);
+    for (let i = 0; i < N; i++) region[i] = clamp(wide[i]*5, 0, 1);
+  }
+  // 4. the old sky's color, spread sideways under branches and smoke
+  const wgt = Float32Array.from(core), r1 = Math.round(w*.03), r2 = Math.round(w*.14);
+  const spread = ch => { const p = ch.map((v,i) => v*wgt[i]); return [blur(p,w,h,r1), blur(blur(p,w,h,r2),w,h,r2)]; };
+  const wA = blur(wgt,w,h,r1), wB = blur(blur(wgt,w,h,r2),w,h,r2), sR = spread(R), sG = spread(G), sB = spread(B);
+  const avg = ch => { let t = 0; for (let i = 0; i < N; i++) t += ch[i]*wgt[i]; return coreN ? t/coreN : 1; }, aR = avg(R), aG = avg(G), aB = avg(B);
+  // 5. edge-keeping blur of the light (guided filter), so shadows can be lifted without halos
+  const l = Y.map((v,i) => Math.log2(.2126*R[i]**2.2+.7152*G[i]**2.2+.0722*B[i]**2.2+.003)), rad = Math.round(w*.02), eps = .12;
+  const mI = blur(l,w,h,rad), mII = blur(l.map(v => v*v),w,h,rad), ga = new Float32Array(N), gb = new Float32Array(N);
+  for (let i = 0; i < N; i++) { const vr = Math.max(0,mII[i]-mI[i]**2); ga[i] = vr/(vr+eps); gb[i] = mI[i]*(1-ga[i]); }
+  const a2 = blur(ga,w,h,rad), b2 = blur(gb,w,h,rad);
+  const mapA = new Float32Array(N*4), mapB = new Float32Array(N*4);
+  for (let i = 0; i < N; i++) {
+    mapA.set([a2[i], b2[i], region[i], 1], i*4);
+    const t = clamp(wA[i]*6,0,1), pick = (s2,av) => { const far = (s2[1][i]+av*.002)/(wB[i]+.002); return wA[i] > 1e-4 ? far+(s2[0][i]/wA[i]-far)*t : far; };
+    mapB.set([pick(sR,aR), pick(sG,aG), pick(sB,aB), 1], i*4);
+  }
+  return { w, h, N, R, G, B, l, region, mapA, mapB, horizon, skyShare:coreN/N, allBlue, night:!coreN && Float32Array.from(Y.subarray(0,Math.floor(N*.25))).sort()[Math.floor(N*.125)] < .12, core };
+}
+function measure(m) {                  // numbers the matching works from; sky and the dark cab are left out
+  const ls = [], sat = []; let nr = 0, ng = 0, nb = 0, nn = 0, gh = 0, gn = 0;
+  for (let i = 0; i < m.N; i++) {
+    if (m.region[i] > .3 || m.l[i] < -6.6) continue;
+    const r = m.R[i], g = m.G[i], b = m.B[i], mx = Math.max(r,g,b), mn = Math.min(r,g,b), s = (mx-mn)/(mx+1e-6);
+    ls.push(m.l[i]); sat.push(s);
+    if (s < .16 && mx > .3 && mx < .95) { nr += r**2.2; ng += g**2.2; nb += b**2.2; nn++; }
+    if (g >= r && g > b && s > .12) { const hue = (2+(b-r)/(mx-mn+1e-6))/6; gh += hue*s; gn += s; }
+    else if (r > g && g > b && s > .12) { const hue = ((g-b)/(mx-mn+1e-6))/6; if (hue > .13) { gh += hue*s; gn += s; } }
+  }
+  if (ls.length < 50) return { stat:[-3,1.8,.27,.22], wb:[1,1,1] };
+  ls.sort((a,b) => a-b); sat.sort((a,b) => a-b);
+  const conf = clamp(nn/m.N/.05,0,1)*.8, gm = nn ? ng/nn : 1, wb = nn ? [gm/(nr/nn), 1, gm/(nb/nn)].map(v => 1+(clamp(v,.75,1.33)-1)*conf) : [1,1,1];
+  return { stat:[pct(ls,.5), (pct(ls,.85)-pct(ls,.15))/1.3, pct(sat,.5), gn ? gh/gn : .22], wb };
+}
+
+/* ---------- drawing ---------- */
+const glc = document.createElement('canvas');
+const gl = glc.getContext('webgl2', { preserveDrawingBuffer:true, antialias:false });
+let U = {};
+function initGL() {
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  const prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, `#version 300 es
+    out vec2 v; void main(){ vec2 p=vec2((gl_VertexID<<1)&2, gl_VertexID&2); v=vec2(p.x,1.-p.y); gl_Position=vec4(p*2.-1.,0.,1.); }`));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, $('fs').textContent.trim()));
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  gl.useProgram(prog);
+  const n = gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(prog, i).name; U[a] = gl.getUniformLocation(prog, a); }
+  ['uImg','uMapA','uMapB','uFix'].forEach((u,i) => gl.uniform1i(U[u], i));
+}
+function tex(source, w, h) {
+  const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t);
+  if (w) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.FLOAT, source);
+  else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+  const mip = !w && source.width > 1000;
+  if (mip) gl.generateMipmap(gl.TEXTURE_2D);
+  for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+  return t;
+}
+function target() {                    // what every photo is pulled toward
+  const l = look, f = v => typeof v === 'string' ? hex(v) : v;
+  if (!l.ref) return { ...l, top:f(l.top), low:f(l.low), hi:f(l.hi), lo:f(l.lo) };
+  return l;
+}
+function render(p, w, h) {
+  if (glc.width !== w || glc.height !== h) { glc.width = w; glc.height = h; }
+  gl.viewport(0,0,w,h);
+  [p.tImg,p.tA,p.tB,p.tFix].forEach((t,i) => { gl.activeTexture(gl.TEXTURE0+i); gl.bindTexture(gl.TEXTURE_2D, t); });
+  if (p.fixDirty) { gl.activeTexture(gl.TEXTURE3); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, p.fix); p.fixDirty = false; }
+  const asIs = p === look.ref || (p.m.night && look.night);   // already how it should be
+  const t = target(), f1 = (k,v) => gl.uniform1f(U[k],v), f3 = (k,v) => gl.uniform3fv(U[k],v);
+  gl.uniform2f(U.uRes,w,h); f1('uHorizon',p.m.horizon); f1('uSeed',seed+p.n*1.7); f1('uKeepSky',p.keepSky || asIs ? 1 : 0);
+  f1('uBlue',p.m.allBlue ? 1 : 0);
+  f1('uAmt', asIs ? 0 : set.amt/100); f1('uSoft', asIs ? 0 : set.soft/100); f1('uBright',(set.bright+p.bright)/100*1.2); f1('uColor',set.color/100);
+  f1('uNight',asIs ? 0 : t.night||0); f1('uRig',set.rig/100);
+  f3('uWB',p.wb.map((v,i) => v*(t.wbTo ? t.wbTo[i] : 1))); gl.uniform4fv(U.uStat,p.stat); gl.uniform4fv(U.uGoal,t.goal); f3('uTint',t.tint);
+  f3('uTop',t.top); f3('uLow',t.low); f3('uCloudHi',t.hi); f3('uCloudLo',t.lo); f1('uCover',set.cover/100); f1('uSharp',t.sharp); f1('uRise',t.rise||.75);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+}
+let queued = false;
+function draw() { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; paintNow(); }); }
+function paintNow() {
+  for (const p of photos) {
+    if (big && p !== sel) continue;
+    const w = Math.min(p.src.width, Math.max(300, Math.round(p.out.clientWidth*Math.min(2,devicePixelRatio||1)))), h = Math.round(w*p.src.height/p.src.width);
+    if (p.out.width !== w || p.out.height !== h) { p.out.width = w; p.out.height = h; }
+    const x = p.out.getContext('2d');
+    if (before) { x.imageSmoothingQuality = 'high'; x.drawImage(p.src,0,0,w,h); } else { render(p,w,h); x.drawImage(glc,0,0); }
+    p.maskC.hidden = !(big && brushMode); if (!p.maskC.hidden) showMask(p);
+  }
+}
+function showMask(p) {
+  const c = p.maskC, m = p.m; if (c.width !== m.w) { c.width = m.w; c.height = m.h; }
+  const x = c.getContext('2d', { willReadFrequently:true }); x.clearRect(0,0,m.w,m.h); x.drawImage(p.fix,0,0,m.w,m.h); const im = x.getImageData(0,0,m.w,m.h), d = im.data;
+  for (let i = 0; i < m.N; i++) { const ra = m.B[i]/Math.max(.05,m.mapB[i*4+2]), st = (e0,e1,v) => { const t = clamp((v-e0)/(e1-e0),0,1); return t*t*(3-2*t); };
+    let auto = Math.max(m.region[i],d[i*4]/255)*(m.allBlue ? st(.12,.7,(m.B[i]-m.R[i])/Math.max(.05,m.mapB[i*4+2]-m.mapB[i*4]))*st(.2,.5,ra) : st(.42,.86,ra));
+    if (d[i*4+2] > 128) auto = clamp((ra-.3)/.62,0,1)**2; if (p.keepSky) auto = 0;
+    const a = auto*(1-d[i*4+1]/255); d[i*4] = 56; d[i*4+1] = 189; d[i*4+2] = 248; d[i*4+3] = 255*a; }
+  x.putImageData(im,0,0);
+}
+
+/* ---------- screen ---------- */
+function useLook(l) { look = l; set = l.ref ? { ...defaults(LOOKS[0]), soft:Math.round(100*l.soft), cover:Math.round(100*l.cover) } : defaults(l); ui(); }
+function likePhoto(p) {                // make the others look like this one
+  const m = p.m, px = []; for (let i = 0; i < m.N; i++) if (m.core[i]) px.push(i);
+  if (px.length < 200) { say('That photo has too little sky to copy. Pick another one, or use one of the looks on top.'); return; }
+  const lum = i => m.R[i]*.3+m.G[i]*.59+m.B[i]*.11, mean = a => { const s = [0,0,0]; for (const i of a) { s[0] += m.R[i]; s[1] += m.G[i]; s[2] += m.B[i]; } return s.map(v => v/a.length); };
+  const byL = [...px].sort((a,b) => lum(a)-lum(b)), byY = [...px], q = n => Math.floor(px.length*n);
+  const blue = px.filter(i => m.B[i]-m.R[i] > .13), share = blue.length/px.length, open = share > .1;
+  const src = open ? blue : byY;
+  look = { ref:p, goal:p.stat, tint:[1,1,1], wbTo:p.wb.map(v => 1/v), top:mean(src.slice(0,Math.max(1,Math.floor(src.length*.3)))), low:mean(src.slice(-Math.max(1,Math.floor(src.length*.15)))),
+    hi:mean(byL.slice(q(.8))), lo:mean(byL.slice(0,Math.max(1,q(.15)))), cover:open ? clamp(.62-share*.45,.15,.6) : .8, sharp:open ? .13 : .32, soft:p.stat[1] < 2.1 ? .6 : 0 };
+  useLook(look); say('The other photos now follow '+p.name+'. That one is left alone.');
+}
+function setBrush(m) { brushMode = brushMode === m ? '' : m; if (brushMode && !big) big = true; ui(); }
+function ui() {
+  const any = photos.length > 0;
+  $('drop').hidden = any; $('grid').hidden = $('looks').hidden = $('panel').hidden = !any;
+  $('saveAll').disabled = $('compare').disabled = !any;
+  if (!any) { $('hint').textContent = ''; return; }
+  if (!big) brushMode = '';
+  $('looks').innerHTML = ''; for (const l of LOOKS) { const b = document.createElement('button'); b.textContent = l.label; b.className = l === look ? 'on' : '';
+    b.setAttribute('aria-pressed', l === look); b.onclick = () => { say(''); useLook(l); }; $('looks').append(b); }
+  $('grid').classList.toggle('one', big);
+  for (const p of photos) { p.fig.classList.toggle('sel', p === sel); p.bBig.textContent = big ? 'Back to all' : 'Enlarge'; p.bLike.textContent = look.ref === p ? 'Others follow this' : 'Match the rest to this';
+    p.bLike.classList.toggle('on', look.ref === p); p.bLike.hidden = photos.length < 2; p.pic.classList.toggle('idle', !brushMode); }
+  for (const s of SET) { $('s_'+s.k).value = set[s.k]; $('o_'+s.k).textContent = s.fmt(set[s.k]); $('l_'+s.k).hidden = !!s.night && !look.night; }
+  for (const s of ONE) { $('p_'+s.k).value = sel[s.k]; $('q_'+s.k).textContent = s.fmt(sel[s.k]); }
+  $('who').textContent = sel.name; $('keepSky').classList.toggle('on', sel.keepSky);
+  $('isSky').classList.toggle('on', brushMode === 'sky'); $('notSky').classList.toggle('on', brushMode === 'not'); $('isSmoke').classList.toggle('on', brushMode === 'smoke');
+  $('compare').classList.toggle('on', before); $('compare').textContent = before ? 'Show matched' : 'Show originals';
+  $('hint').textContent = brushMode === 'sky' ? 'Paint over sky the tool missed. You can go right over branches; they stay.' : brushMode === 'not' ? 'Paint over anything that should stay as it is in the photo.'
+    : brushMode === 'smoke' ? 'Paint over smoke that is already in the photo, so it carries over onto the new sky.'
+    : 'Pick a look on top and every photo follows it. Do this on the clean photos, then add smoke and fire.';
+  draw();
+}
+function slider(host, s, pre, on) {
+  const l = document.createElement('label'); l.className = 's'; l.id = (pre === 's_' ? 'l_' : 'm_')+s.k;
+  l.innerHTML = `<span>${s.label}<output id="${pre === 's_' ? 'o_' : 'q_'}${s.k}"></output></span><input type="range" id="${pre}${s.k}" min="${s.min}" max="${s.max}">`;
+  host.append(l); l.querySelector('input').oninput = e => { on(+e.target.value); l.querySelector('output').textContent = s.fmt(+e.target.value); draw(); };
+}
+for (const s of SET) slider($('setSliders'), s, 's_', v => { set[s.k] = v; });
+for (const s of ONE) slider($('oneSliders'), s, 'p_', v => { sel[s.k] = v; });
+$('reset').onclick = () => useLook(look);
+$('reroll').onclick = () => { seed = Math.random()*20; draw(); };
+$('keepSky').onclick = () => { sel.keepSky = !sel.keepSky; ui(); };
+$('isSky').onclick = () => setBrush('sky');
+$('notSky').onclick = () => setBrush('not');
+$('isSmoke').onclick = () => setBrush('smoke');
+$('wipe').onclick = () => { sel.fix.getContext('2d').clearRect(0,0,sel.fix.width,sel.fix.height); sel.fixDirty = true; draw(); };
+$('compare').onclick = () => { before = !before; ui(); };
+
+/* ---------- painting sky fixes ---------- */
+function brush(p, a, b) {
+  const x = p.fix.getContext('2d'), w = p.fix.width, h = p.fix.height;
+  x.strokeStyle = { sky:'#f00', not:'#0f0', smoke:'#00f' }[brushMode]; x.lineCap = 'round'; x.lineWidth = Math.max(w,h)*.028;
+  x.beginPath(); x.moveTo(a[0]*w,a[1]*h); x.lineTo(b[0]*w+.01,b[1]*h); x.stroke(); p.fixDirty = true; draw();
+}
+function wirePic(p) {
+  let last = null; const at = e => { const r = p.pic.getBoundingClientRect(); return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]; };
+  p.pic.onpointerdown = e => { if (e.button) return; if (!big) { sel = p; ui(); return; } if (!brushMode) return;
+    e.preventDefault(); p.pic.setPointerCapture(e.pointerId); last = at(e); brush(p,last,last); };
+  p.pic.onpointermove = e => { if (!last) return; const q = at(e); brush(p,last,q); last = q; };
+  p.pic.onpointerup = p.pic.onpointercancel = () => { last = null; };
+}
+
+/* ---------- photos in ---------- */
+let count = 0;
+async function addFiles(list) {
+  const files = [...list]; let bad = 0; const noSky = [];
+  if (!files.length) return;
+  for (const [i,f] of files.entries()) {
+    say(`Opening ${i+1} of ${files.length}…`); await new Promise(r => setTimeout(r));
+    let bmp; try { bmp = await createImageBitmap(f); } catch { bad++; continue; }
+    const k = Math.min(1, MAX/Math.max(bmp.width,bmp.height)), src = canvas(Math.round(bmp.width*k), Math.round(bmp.height*k));
+    const sx = src.getContext('2d'); sx.imageSmoothingQuality = 'high'; sx.drawImage(bmp,0,0,src.width,src.height); bmp.close();
+    const m = analyze(src), fix = canvas(m.w,m.h);
+    const p = { n:count++, name:f.name.replace(/\.[^.]+$/,''), src, m, ...measure(m), fix, fixDirty:false, bright:0, keepSky:false,
+      tImg:tex(src), tA:tex(m.mapA,m.w,m.h), tB:tex(m.mapB,m.w,m.h), tFix:tex(fix) };
+    p.fig = document.createElement('figure'); p.pic = document.createElement('div'); p.pic.className = 'pic'; p.out = canvas(2,2); p.maskC = canvas(2,2); p.maskC.className = 'mask'; p.maskC.hidden = true;
+    p.pic.append(p.out,p.maskC); wirePic(p);
+    const cap = document.createElement('figcaption'), nm = document.createElement('span'); nm.textContent = nm.title = p.name;
+    const btn = (t,fn) => { const b = document.createElement('button'); b.textContent = t; b.onclick = fn; return b; };
+    p.bLike = btn('', () => look.ref === p ? useLook(LOOKS[0]) : (sel = p, likePhoto(p)));
+    p.bBig = btn('', () => { sel = p; big = !big; ui(); });
+    const del = btn('✕', () => { photos = photos.filter(q => q !== p); p.fig.remove(); [p.tImg,p.tA,p.tB,p.tFix].forEach(t => gl.deleteTexture(t));
+      if (sel === p) { sel = photos[0]; big = false; } if (look.ref === p) useLook(LOOKS[0]); ui(); }); del.setAttribute('aria-label','Remove '+p.name);
+    cap.append(nm,p.bLike,p.bBig,del); p.fig.append(p.pic,cap); $('grid').append(p.fig);
+    photos.push(p); sel ||= p; if (m.night) noSky.push(p.name);
+  }
+  say([bad ? `${bad} file${bad>1?'s':''} would not open. Use JPG or PNG (iPhone HEIC photos need converting first).` : '',
+    noSky.length ? `${noSky.join(', ')} looks like a night photo. This tool can turn day into night, not night into day.` : ''].join(' ').trim());
+  ui();
+}
+$('add').onclick = () => $('file').click();
+$('file').onchange = e => { addFiles(e.target.files); };
+$('file').onclick = e => { e.target.value = ''; };
+addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('over'); });
+addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('over'); });
+addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('over'); if (gl) addFiles(e.dataTransfer.files); });
+addEventListener('resize', draw);
+
+/* ---------- pictures out ---------- */
+const slug = s => s.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') || 'photo';
+function download(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+async function shot(p) { render(p,p.src.width,p.src.height); const b = await new Promise(r => glc.toBlob(r,'image/jpeg',.92)); if (!b) throw new Error('the browser could not make the picture.'); return b; }
+const CRC = Uint32Array.from({ length:256 }, (_,n) => { for (let k = 0; k < 8; k++) n = n&1 ? 0xEDB88320^(n>>>1) : n>>>1; return n>>>0; });
+async function zip(files) {            // plain "stored" zip; JPGs do not shrink further
+  const parts = [], dir = []; let off = 0;
+  for (const [name, blob] of files) {
+    const d = new Uint8Array(await blob.arrayBuffer()), n = new TextEncoder().encode(name); let c = ~0;
+    for (const b of d) c = CRC[(c^b)&255]^(c>>>8);
+    c = ~c>>>0;
+    const head = (sig, extra) => { const v = new DataView(new ArrayBuffer(extra ? 46 : 30)); let p = 0;
+      const u2 = x => { v.setUint16(p,x,true); p += 2; }, u4 = x => { v.setUint32(p,x,true); p += 4; };
+      u4(sig); if (extra) u2(20); u2(20); u2(0); u2(0); u2(0); u2(33); u4(c); u4(d.length); u4(d.length); u2(n.length); u2(0);
+      if (extra) { u2(0); u2(0); u2(0); u4(0); u4(off); } return v; };
+    dir.push(head(0x02014b50, true), n); parts.push(head(0x04034b50, false), n, d); off += 30+n.length+d.length;
+  }
+  const size = dir.reduce((a,x) => a+x.byteLength, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true); e.setUint16(8,files.length,true); e.setUint16(10,files.length,true); e.setUint32(12,size,true); e.setUint32(16,off,true);
+  return new Blob([...parts, ...dir, e], { type:'application/zip' });
+}
+$('saveAll').onclick = async () => {
+  $('saveAll').disabled = true; say('Saving…');
+  try {
+    const tag = look.ref ? 'matched' : look.id, used = {}, files = [];
+    for (const p of photos) { let b = slug(p.name); used[b] = (used[b]||0)+1; if (used[b] > 1) b += '-'+used[b]; files.push([`${b}-${tag}.jpg`, await shot(p)]); }
+    if (files.length === 1) { download(files[0][1], files[0][0]); say(`Saved ${files[0][0]}.`); }
+    else { download(await zip(files), `photos-${tag}.zip`); say(`Saved ${files.length} pictures in photos-${tag}.zip.`); }
+  } catch (e) { say('Save failed: '+e.message); }
+  $('saveAll').disabled = false; draw();
+};
+
+if (!gl) { $('add').disabled = true; say('This browser cannot draw the pictures (WebGL 2 is off). Try a current Chrome, Edge, Firefox or Safari.'); }
+else initGL();
+</script>
+</body>
+</html>
