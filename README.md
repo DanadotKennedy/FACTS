@@ -2,11 +2,17 @@
 
 A tabletop drill page for the first-due engine company. The crew sees the MDT, then three photos (the Turn, the Apron, Arrival). At each stage, the Officer, Driver and Firefighter each get prompts to answer out loud.
 
+## Home page
+
+`index.html` is the front page: a searchable scenario list, fGOATS, and the picture tools. The list comes from each `department.js`, so a new scenario shows up by itself and drafts stay hidden. Each tool also has its own link to share (`smoke.html`, `unify.html`). Scenario links from before the home page existed (`index.html?inc=...`) still open the right scenario.
+
+The image kit download is `downloads/facts-image-kit.zip`. Replace that file when the kit changes.
+
 ## Running a drill
 
 A plain-language guide for crews and Scenario Masters is in `guide.html` (the **Guide** button on the top bar).
 
-Open `index.html` (double-click works, so does GitHub Pages). Pick the scenario from the dropdown at the top left.
+Open `index.html` (double-click works, so does GitHub Pages) and pick a scenario. Inside FACTS, the dropdown at the top left switches scenarios and the red **FACTS** tag goes back to the home page.
 
 | Key | Does |
 |---|---|
@@ -43,7 +49,8 @@ A scenario's script is `tactics.js` in its folder (the notes at the top explain 
 ## Files
 
 ```
-index.html  app.js  style.css      the engine (no department or scenario content in here)
+index.html  home.js  home.css      home page (sample pictures in home/)
+facts.html  app.js  style.css      the FACTS engine (no department or scenario content in here)
 fgoats.html  fgoats.js  fgoats.css  the fGOATS engine
 fgoats-scenes.js                   fGOATS placeholder drawings
 data/positions.js                  generic prompts + debrief items for Officer, Driver, Firefighter
@@ -56,6 +63,7 @@ departments/fairview/              Fairview's scenario pack (self-contained)
         tactics.js                 fGOATS script (optional)
         PHOTOS.md                  photo edit sheet (optional)
         turn.jpg apron.jpg arrival.jpg aerial.jpg     photos (see IMAGE-GUIDE.md)
+        thumb.jpg                  small copy of turn.jpg, 640 x 360, for the home page (optional)
 departments/_scenario-template/    blank scenario + blank photo edit sheet to copy
 ```
 

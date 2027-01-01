@@ -39,6 +39,8 @@ code { font-family: var(--mono); color: var(--cyan); background: var(--bg); padd
   background: rgba(220,38,38,.2); border: 1px solid rgba(239,68,68,.5); color: #f87171;
   font-weight: 800; letter-spacing: .1em; font-size: 12px;
 }
+a.brand-tag { text-decoration: none; }
+a.brand-tag:hover { border-color: #f87171; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
 .pulse { animation: pulse 1.6s infinite; }
 @keyframes pulse { 50% { opacity: .35; } }

@@ -80,7 +80,7 @@
       G = recall('sessionStorage', key('game')) || fresh();
       past = [];
       $('mAddr').textContent = sc.address.street;
-      $('lnkFacts').href = 'index.html?dept=' + encodeURIComponent(dept) + '&inc=' + encodeURIComponent(inc);
+      $('lnkFacts').href = 'facts.html?dept=' + encodeURIComponent(dept) + '&inc=' + encodeURIComponent(inc);
       renderUnits(); renderSetup(); $('mSetup').open = !G.log.length && !G.live;
       changed();
     } else { G = null; draw($('crewScreen'), null); }

@@ -3,253 +3,117 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FACTS — First Arriving Company Tactical Scenarios</title>
-  <meta name="claude:search" content="A fire service tabletop drill page for the first-due engine company. Instructors step a crew through a mock MDT screen and three scene photos while Officer, Driver and Firefighter prompts appear beside them. Dark dispatch-terminal look with run cards, timer, injects and a debrief checklist." />
-  <link rel="stylesheet" href="style.css" />
+  <title>FACTS: fire service training tools</title>
+  <script>
+    // FACTS used to live at this address. Send old scenario links on to it.
+    (function () {
+      var q = new URLSearchParams(location.search);
+      if (q.has('inc') || q.has('dept') || q.has('drafts')) location.replace('facts.html' + location.search + location.hash);
+    })();
+  </script>
+  <link rel="stylesheet" href="home.css" />
 </head>
 <body>
-  <!-- ======================= TOP BAR ======================= -->
-  <header class="topbar">
-    <div class="brand">
-      <span class="brand-tag"><span class="dot pulse"></span>FACTS</span>
-      <select id="scenarioPicker" class="picker" title="Pick a scenario"></select>
-    </div>
-
-    <div class="keynav">
-      <nav class="seg big" id="stageNav"></nav>
-      <button data-open="modal360" class="tool big green">360°<span id="badge360" class="mini-dot hidden"></span></button>
-      <button data-open="modalAerial" class="tool big sky">Aerial</button>
-    </div>
-
-    <div class="seg" id="cardNav">
-      <button data-card="standard" class="on">Standard</button>
-      <button data-card="reserve">Reserve</button>
-      <button id="btnEditReserve" class="ghost" title="Change the reserve card">✎</button>
-    </div>
-
-    <div class="tools">
-      <button data-open="modalInjects" class="tool amber">Injects</button>
-      <button data-open="modalDebrief" class="tool blue">Debrief</button>
-      <a id="lnkGoats" class="tool tactics hidden" title="Pick up this fire in fGOATS: tactics, inside views, Scenario Master window">Continue in fGOATS ▸</a>
-      <a href="guide.html" target="_blank" rel="noopener" class="tool" title="How to use FACTS">Guide</a>
-      <a href="https://venmo.com/code?user_id=4177326875084542531&amp;created=1797451507" target="_blank" rel="noopener" class="tool tip" title="Chip in for image costs (Venmo)">☕ Tip</a>
-    </div>
-
-    <div class="timer">
-      <div class="sc-clock" title="Scenario time: dispatch time plus time on the timer">
-        <span class="sc-day" id="scDay"></span>
-        <span class="mono sc-now" id="scNow">--:--:--</span>
-        <span class="sc-disp" id="scDisp"></span>
-      </div>
-      <button id="btnTimerMode" class="timer-mode" title="Switch 45 s quick drill / 2:00 real time">45s</button>
-      <span id="timerDisplay" class="mono">00:45</span>
-      <button id="btnTimerStart" class="timer-go">Start</button>
-      <button id="btnTimerReset" class="timer-reset" title="Reset timer">↺</button>
-    </div>
+  <header class="top">
+    <h1>FACTS <span class="beta">Beta</span></h1>
+    <nav aria-label="Sections">
+      <a href="#train">Train</a>
+      <a href="#make">Make your own</a>
+      <a href="guide.html">Guide</a>
+    </nav>
   </header>
 
-  <div id="injectBanner" class="inject-banner hidden">
-    <span class="inject-tag">Radio inject</span>
-    <span id="injectText"></span>
-    <button id="btnDismissInject">Dismiss ✕</button>
-  </div>
-
-  <!-- ======================= MAIN ======================= -->
-  <div class="layout">
-    <main class="stage-area">
-
-      <!-- Stage 0: MDT -->
-      <section id="mdtView" class="mdt">
-        <div class="mdt-status">
-          <span><span class="sq"></span><b>Mobile Enterprise</b></span>
-          <span>Sector: <b id="mdtDept"></b></span>
-          <span>Unit: <b id="mdtUnit" class="mono cyan"></b></span>
-          <span class="pill cyan" id="mdtStatus">Status: Enroute</span>
-          <span id="mdtReserveFlag" class="pill amber hidden">⚠ Reserve card active</span>
-          <span class="mono right">INC # <b id="mdtInc"></b></span>
+  <main>
+    <section id="train">
+      <div class="head">
+        <div>
+          <h2>Train</h2>
+          <p>Pick a call and run it with your crew. You get the dispatch, the turn, the apron and the arrival, with questions for each seat.</p>
         </div>
+        <label class="find">
+          <span>Find a scenario</span>
+          <input type="search" id="find" placeholder="Street, call type or incident number" autocomplete="off" />
+        </label>
+      </div>
+      <div id="scenarios"></div>
+      <p id="none" role="status" hidden>No scenario matches that. Try part of the street name.</p>
 
-        <div class="mdt-call">
-          <div class="call-strip">
-            <span class="call-type" id="mdtCallType"></span>
-            <span class="pill blue mono" id="mdtDeterminant"></span>
-            <span class="mono dim right" id="mdtDispatched"></span>
-          </div>
-          <div class="call-grid">
-            <div class="call-addr">
-              <div class="lbl">Address</div>
-              <div class="addr" id="mdtStreet"></div>
-              <div class="sub" id="mdtCity"></div>
+      <article class="goats" id="fgoats">
+        <div>
+          <h3>fGOATS</h3>
+          <p>Picks up where FACTS stops. The crew watches the fire change from outside and inside while a Scenario Master runs it from a second window. Most of its pictures are still placeholder drawings.</p>
+        </div>
+        <div class="acts" id="goatLinks"></div>
+      </article>
+    </section>
+
+    <section id="make">
+      <div class="head">
+        <div>
+          <h2>Make your own</h2>
+          <p>Tools for building your own training pictures. Send anyone the link to just the one they need.</p>
+        </div>
+      </div>
+
+      <div class="tools">
+        <article class="tool" id="smoke">
+          <div class="sample" data-sample="smoke" data-alt="Sample bedroom">
+            <img src="home/smoke-banked.jpg" alt="Sample bedroom: Banked down" width="960" height="540" />
+            <div class="pick" role="group" aria-label="Smoke tool sample">
+              <button data-pic="clean">Clean</button><button data-pic="light">Light smoke</button><button data-pic="banked" aria-pressed="true">Banked down</button><button data-pic="floor">Near the floor</button>
             </div>
-            <div class="call-info">
-              <div class="ci wide"><span class="lbl">Cross St.</span> <b id="mdtCross"></b><span class="mono dim right" id="mdtBox"></span></div>
-              <div class="ci"><div class="lbl">Alarm</div><b id="mdtAlarm"></b></div>
-              <div class="ci"><div class="lbl">Sector</div><b id="mdtSector"></b></div>
-              <div class="ci"><div class="lbl">Primary TAC</div><b id="mdtTac1" class="mono cyan"></b></div>
-              <div class="ci"><div class="lbl">Alt. TAC</div><b id="mdtTac2" class="mono"></b></div>
+          </div>
+          <h3>Smoke tool</h3>
+          <p>Turns a clean photo of a room into a set of smoke stages. Drop in a photo, drag the box onto the back wall, and save the set.</p>
+          <p class="fine">Runs in your browser. Your photos never leave your computer.</p>
+          <div class="acts">
+            <a class="btn main" href="smoke.html">Open Smoke tool</a>
+            <button class="btn" data-copy="smoke.html" hidden>Copy link</button>
+            <a class="btn" data-save href="smoke.html" download="facts-smoke-tool.html" hidden>Save for offline use</a>
+          </div>
+        </article>
+
+        <article class="tool" id="unifier">
+          <div class="sample" data-sample="unify" data-alt="Three photos of one address">
+            <img src="home/unify-overcast.jpg" alt="Three photos of one address: Overcast" width="960" height="540" />
+            <div class="pick" role="group" aria-label="Unifier sample">
+              <button data-pic="as-shot">As shot</button><button data-pic="overcast" aria-pressed="true">Overcast</button><button data-pic="clear">Clear day</button><button data-pic="dusk">Dusk</button>
             </div>
           </div>
-        </div>
-
-        <div class="mdt-tabs">
-          <div class="tabbar" id="mdtTabbar">
-            <button data-tab="units" class="on">Units <span id="unitCount" class="count"></span></button>
-            <button data-tab="info">Info</button>
-            <button data-tab="caution" class="caution glow">⚠ Caution</button>
-            <button data-tab="priors">Priors <span id="priorCount" class="count gray"></span></button>
-            <button data-tab="caller">Caller</button>
+          <h3>Unifier</h3>
+          <p>Gives every outside photo of an address the same sky and light, even if they were taken years apart. Drop in the photos, pick a look, and save them all.</p>
+          <p class="fine">Runs in your browser. Your photos never leave your computer.</p>
+          <div class="acts">
+            <a class="btn main" href="unify.html">Open Unifier</a>
+            <button class="btn" data-copy="unify.html" hidden>Copy link</button>
+            <a class="btn" data-save href="unify.html" download="facts-unifier.html" hidden>Save for offline use</a>
           </div>
-          <div class="tabbody">
-            <div data-panel="units"><div id="unitsGrid" class="units-grid"></div><div class="units-hint">Units go enroute and count down while the timer runs. Tap a unit to change its status.</div></div>
-            <div data-panel="info" class="hidden" id="panelInfo"></div>
-            <div data-panel="caution" class="hidden" id="panelCaution"></div>
-            <div data-panel="priors" class="hidden" id="panelPriors"></div>
-            <div data-panel="caller" class="hidden" id="panelCaller"></div>
-          </div>
-        </div>
-
-        <div class="cad">
-          <div class="cad-head">
-            <span>Comments</span>
-            <span class="cad-btns">
-              <button id="btnCadExpand" class="chip" title="Make comments bigger or smaller">Expand</button>
-              <button id="btnDropCad" class="chip">+ Drop next update</button>
-            </span>
-          </div>
-          <div id="cadList" class="cad-list"></div>
-        </div>
-      </section>
-
-      <!-- Stages 1-3: photo -->
-      <section id="photoView" class="photo hidden">
-        <img id="stageImg" alt="" class="hidden" />
-        <div id="stagePlaceholder" class="placeholder">
-          <div class="ph-card">
-            <div class="ph-title" id="phTitle"></div>
-            <div class="ph-file">Photo goes here: <code id="phFile"></code></div>
-            <p id="phCue" class="ph-cue"></p>
-            <label class="btn primary">Pick a photo to test<input type="file" accept="image/*" id="phInput" hidden /></label>
-            <div class="ph-hint">or drag a photo onto this screen</div>
-          </div>
-        </div>
-        <div class="hud">
-          <div class="hud-top">
-            <span class="pill cyanfill" id="hudStage"></span>
-            <span class="pill" id="hudCard"></span>
-            <span class="mono right" id="hudTimer"></span>
-          </div>
-          <div class="hud-title" id="hudTitle"></div>
-          <div class="hud-next mono" id="hudNext"></div>
-          <div class="hud-cue hidden" id="hudCue"></div>
-          <button class="hud-toggle" id="btnCue">Show description</button>
-        </div>
-        <button class="nav-arrow left" id="btnPrev" title="Previous (←)">‹</button>
-        <button class="nav-arrow right" id="btnNext" title="Next (→)">›</button>
-        <div id="dropOverlay" class="drop-overlay hidden">Drop photo for this stage</div>
-      </section>
-    </main>
-
-    <!-- ======================= POSITION PROMPTS ======================= -->
-    <aside id="promptPanel" class="prompts">
-      <div class="prompts-head">
-        <div class="seg small" id="positionNav"></div>
-        <button id="btnHidePanel" class="ghost" title="Hide prompts (P)">⇥</button>
+        </article>
       </div>
-      <div class="prompts-stage" id="promptStageLabel"></div>
-      <div id="promptList" class="prompt-list"></div>
-      <div class="prompts-foot">Tap a question to show what a good answer covers.</div>
-    </aside>
-    <button id="btnShowPanel" class="show-panel hidden" title="Show prompts (P)">Prompts ⇤</button>
-  </div>
 
-  <!-- ======================= MODALS ======================= -->
-  <div id="modalAerial" class="modal hidden"><div class="modal-box wide">
-    <div class="modal-head"><span id="aerialHead">Aerial / Overhead</span>
-      <span class="head-actions">
-        <a id="lnkEarth" class="btn earth" target="_blank" rel="noopener" title="Opens Google Earth in a new tab. Use its ruler to measure stretches.">🌍 Measure in Google Earth ↗</a>
-        <button data-close>✕</button>
-      </span></div>
-    <div class="modal-body aerial">
-      <div class="aerial-img">
-        <img id="aerialImg" alt="Aerial view" class="hidden" />
-        <div id="aerialLock" class="ph-card small hidden">
-          <div><b>The aerial shows where the fire is.</b><br>It opens by itself once the 360° is done.</div>
-          <button id="btnAerialReveal" class="btn">Show it now (Scenario Master)</button>
+      <article class="kit" id="image-kit">
+        <div>
+          <h3>Image kit</h3>
+          <p>Adds fire and smoke to outside photos, and makes up rooms from scratch. It runs on a graphics card you rent by the hour, so it takes some setup and costs a little. Start with the two tools above if you only need smoke in a room or matching skies.</p>
+          <div class="acts">
+            <a class="btn main" href="downloads/facts-image-kit.zip" download>Download image kit</a>
+          </div>
         </div>
-        <div id="aerialPlaceholder" class="ph-card small">
-          <div>Aerial photo goes here: <code id="aerialFile"></code></div>
-          <label class="btn primary">Pick a photo to test<input type="file" accept="image/*" id="aerialInput" hidden /></label>
+        <div class="how">
+          <p>Upload the zip to the rented machine, then run this in its terminal. The README inside covers which card to rent.</p>
+          <pre><code>python3 -m zipfile -e facts-image-kit.zip . &amp;&amp; bash facts-image-kit/start.sh</code></pre>
         </div>
-      </div>
-      <div id="aerialNotes" class="aerial-notes"></div>
-    </div>
-  </div></div>
+      </article>
+    </section>
+  </main>
 
-  <div id="modal360" class="modal hidden"><div class="modal-box">
-    <div class="modal-head"><span><span class="pill green">360° completed</span> Walk-around findings</span><button data-close>✕</button></div>
-    <div class="modal-body" id="threeSixtyBody"></div>
-  </div></div>
+  <footer>
+    <p>These tools are in Beta. Scenarios are for training only and are not real calls.</p>
+    <a href="https://venmo.com/code?user_id=4177326875084542531&amp;created=1797451507" target="_blank" rel="noopener">Chip in for image costs</a>
+  </footer>
 
-  <div id="modalInjects" class="modal hidden"><div class="modal-box">
-    <div class="modal-head"><span>Instructor injects (tap to broadcast)</span><button data-close>✕</button></div>
-    <div class="modal-body">
-      <details id="masterNotes" class="master-notes hidden"><summary>Scenario Master notes (not for the crew)</summary><div id="masterNotesBody"></div></details>
-      <div id="injectList"></div>
-    </div>
-  </div></div>
-
-  <div id="modalDebrief" class="modal hidden"><div class="modal-box wide">
-    <div class="modal-head"><span>Debrief</span><button data-close>✕</button></div>
-    <div class="modal-body">
-      <div class="telemetry">
-        <div><div class="lbl">Elapsed</div><b id="dbElapsed" class="mono"></b></div>
-        <div><div class="lbl">Card</div><b id="dbCard"></b></div>
-        <div><div class="lbl">MDT caution / priors</div><b id="dbCaution"></b></div>
-        <div><div class="lbl">360°</div><b id="db360"></b></div>
-      </div>
-      <div id="debriefCols" class="debrief-cols"></div>
-      <details id="debriefRef" class="master-notes hidden"></details>
-    </div>
-    <div class="modal-foot">
-      <button id="btnResetDrill" class="btn danger">Reset drill</button>
-      <button data-close class="btn">Close</button>
-    </div>
-  </div></div>
-
-  <div id="modalReserve" class="modal hidden"><div class="modal-box wide">
-    <div class="modal-head"><span>Reserve card: <span id="reserveInc" class="mono"></span></span><button data-close>✕</button></div>
-    <div class="modal-body">
-      <div class="reserve-actions">
-        <button id="btnResFromStd" class="btn">Start from standard card</button>
-        <button id="btnResDefault" class="btn">Reset to scenario default</button>
-        <button id="btnResSort" class="btn">Sort by ETA</button>
-        <select id="resAddPick" class="picker"></select>
-      </div>
-      <div class="reserve-help">Tap ★ to set your first-due unit. Tap the status to mark a unit out of service. Use − / + to change the ETA by a minute.</div>
-      <div id="reserveRows" class="reserve-rows"></div>
-    </div>
-    <div class="modal-foot">
-      <span id="resSavedNote" class="dim">Saved on this computer.</span>
-      <button id="btnResCopy" class="btn" title="Copy the card as text to paste into scenario.js">Copy for scenario file</button>
-      <button id="btnResUse" class="btn primary">Use reserve card</button>
-    </div>
-  </div></div>
-
-  <div id="unitMenu" class="unit-menu hidden">
-    <div class="um-head" id="unitMenuName"></div>
-    <button data-uact="enroute">Enroute now</button>
-    <button data-uact="delay">Delay +2 min</button>
-    <button data-uact="onscene">On scene</button>
-    <button data-uact="oos">Out of service</button>
-    <button data-uact="reset" class="um-reset">Back to scenario default</button>
-  </div>
-
-  <div id="toast" class="toast hidden"></div>
-
-  <!-- Engine first, then data. Scenario files load on demand. -->
-  <script src="app.js"></script>
-  <script src="data/positions.js"></script>
+  <script src="home.js"></script>
   <script src="departments/index.js"></script>
-  <script>FACTS.start();</script>
+  <script>HOME.start();</script>
 </body>
 </html>
