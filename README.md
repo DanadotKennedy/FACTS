@@ -4,7 +4,7 @@ A tabletop drill page for the first-due engine company. The crew sees the MDT, t
 
 ## Home page
 
-`index.html` is the front page: a searchable scenario list, fGOATS, and the picture tools. The list comes from each `department.js`, so a new scenario shows up by itself and drafts stay hidden. Each tool also has its own link to share (`smoke.html`, `unify.html`). Scenario links from before the home page existed (`index.html?inc=...`) still open the right scenario.
+`index.html` is the front page: a searchable scenario list, fGOATS, and the picture tools. The list comes from each `department.js`, so a new scenario shows up by itself and drafts stay hidden. Each tool also has its own link to share (`smoke.html`, `unify.html`, `batch.html`). Scenario links from before the home page existed (`index.html?inc=...`) still open the right scenario.
 
 The image kit download is `downloads/facts-image-kit.zip`. Replace that file when the kit changes.
 
@@ -83,6 +83,17 @@ The engine never names a department. Department name, unit IDs and run cards all
 4. **Save them all** gives a zip, such as `turn-overcast.jpg`.
 
 Overcast hides the most differences. Hard sun shadows get softer but do not go away, and roads stay wet or dry as they were. Night photos cannot be turned into day.
+
+## Batch photos (fire and smoke on outside photos)
+
+`batch.html` plans photo edits at home, so a rented card only runs while it is working. Nothing is uploaded from the page.
+
+1. **Plan:** add the clean photos for each address, pick the edits and how many tries of each, and press **Make the batch**. The plan stays in the browser, so you can build it over several days.
+2. **On the card:** upload the zip and run the command the page shows. Opened from the website, the zip already holds the image kit. Opened by double-click, upload `facts-image-kit.zip` too.
+3. **Pick:** open the results zip, click through the tries and choose one for each photo. **Keep as an extra** saves others as well, such as later stages for fGOATS.
+4. **Save my picks** gives a zip with a folder for each incident number, holding `turn.jpg`, `apron.jpg`, `arrival.jpg` and the home page's `thumb.jpg`. Unzip it into the department's folder.
+
+The page lists edits by their names in the kit's `prompts.csv`. If you rename one there, change `PRESETS` in `batch.html` too.
 
 ## Smoke tool (interior photos)
 

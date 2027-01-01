@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FACTS Batch Photos</title>
+<!-- Self-contained: no upload. Photos never leave this computer except in the zip you carry to the rented card.
+     Plan makes facts-batch-<id>.zip. The image kit's batch.sh runs it and makes facts-results-<id>.zip. Pick opens that.
+     The prompts themselves live in the kit's prompts.csv. PRESETS below only names them. -->
+<style>
+:root {
+  --bg:#0b1220; --bar:#080e1a; --panel:#111a2c; --card:#182338; --border:#26344d; --line:#47587a; --text:#f1f5f9;
+  --dim:#a3b1c6; --cyan:#38bdf8; --cyan-d:#0e7490; --amber:#f59e0b; --bad:#fca5a5;
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+[hidden] { display:none !important; }
+h1 { font-size:16px; margin:0 8px 0 0; } h2 { font-size:19px; margin:0; } h3 { font-size:15px; margin:0; } p { margin:0; }
+a { color:var(--cyan); }
+button,select,input { font:inherit; color:inherit; }
+button { font-weight:600; background:var(--card); border:1px solid var(--border); border-radius:8px; padding:7px 12px; cursor:pointer; }
+button:hover:not(:disabled) { border-color:var(--cyan); }
+button:disabled { opacity:.45; cursor:default; }
+button.go { background:var(--amber); border-color:var(--amber); color:#111; }
+button.link { background:none; border:0; padding:4px 6px; color:var(--dim); font-weight:400; text-decoration:underline; }
+select,input[type=text],input[type=number] { background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:7px 9px; min-width:0; }
+input.miss { border-color:var(--bad); outline:1px solid var(--bad); }
+:focus-visible { outline:2px solid var(--cyan); outline-offset:2px; }
+header { position:sticky; top:0; z-index:2; display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:8px 16px; background:var(--bar); border-bottom:1px solid var(--border); }
+.tabs { display:flex; } .tabs button { border-radius:8px 0 0 8px; } .tabs button+button { border-radius:0 8px 8px 0; border-left:0; }
+.tabs [aria-selected=true] { background:var(--cyan-d); border-color:var(--cyan-d); }
+#msg { flex:1 1 200px; color:var(--dim); } #msg.bad { color:var(--bad); }
+main { max-width:1240px; margin:0 auto; padding:20px 16px 60px; }
+.intro { color:var(--dim); max-width:72ch; margin-bottom:18px; }
+.addr { background:var(--panel); border-radius:12px; padding:16px; margin-bottom:18px; }
+.over { outline:3px solid var(--cyan); }
+.top { display:flex; flex-wrap:wrap; gap:10px 14px; align-items:end; }
+.top label { flex:1 1 200px; } .top label span { display:block; font-size:13px; color:var(--dim); } .top input { width:100%; }
+.empty { border:2px dashed var(--border); border-radius:12px; padding:28px 16px; text-align:center; color:var(--dim); margin-top:14px; }
+.photo { display:grid; grid-template-columns:240px minmax(0,1fr); gap:16px; padding-top:16px; margin-top:16px; border-top:1px solid var(--border); }
+.photo>div:first-child img { width:100%; display:block; border-radius:8px; margin-bottom:8px; }
+.slot { display:flex; gap:6px; } .slot select { flex:1; } .slot input { flex:1; width:80px; }
+.edit { display:grid; grid-template-columns:200px minmax(0,1fr) auto auto; gap:8px; margin-bottom:8px; align-items:center; }
+.edit label { color:var(--dim); } .edit input[type=number] { color:var(--text); width:62px; margin-right:6px; }
+.acts { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.none { color:var(--dim); margin-bottom:10px; }
+#steps { background:var(--panel); border:1px solid var(--cyan-d); border-radius:12px; padding:18px 20px; margin-bottom:18px; }
+#steps ol { margin:10px 0 0; padding-left:22px; } #steps li { margin-bottom:10px; }
+pre { margin:8px 0; padding:12px; background:var(--bar); border-radius:8px; white-space:pre-wrap; overflow-wrap:anywhere; font:14px/1.5 ui-monospace,Consolas,Menlo,monospace; }
+.group { margin-bottom:34px; }
+.group>h2 { margin-bottom:4px; } .group .state { color:var(--dim); margin-bottom:12px; }
+.set { margin-bottom:16px; } .set h3 { margin-bottom:6px; font-weight:600; } .set h3 span { color:var(--dim); font-weight:400; }
+.tries { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr)); gap:10px; }
+.try { position:relative; padding:0; overflow:hidden; border:3px solid transparent; background:var(--card); border-radius:10px; aspect-ratio:16/9; }
+.try canvas { width:100%; height:100%; display:block; object-fit:cover; }
+.try.win { border-color:var(--amber); }
+.try b { position:absolute; left:6px; bottom:6px; background:var(--amber); color:#111; border-radius:5px; padding:1px 7px; font-size:13px; }
+.try b.x { left:auto; right:6px; background:var(--cyan-d); color:#fff; }
+dialog { width:100vw; height:100dvh; max-width:none; max-height:none; margin:0; border:0; padding:0; background:#05080f; color:var(--text); }
+dialog[open] { display:flex; flex-direction:column; }
+#big { flex:1; min-height:0; width:100%; object-fit:contain; }
+.bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:center; padding:10px 12px; background:var(--bar); }
+#what { flex:1 1 220px; }
+@media (max-width:760px) { .photo { grid-template-columns:1fr; } .edit { grid-template-columns:1fr auto; } .edit>select,.edit>input { grid-column:1/-1; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>FACTS Batch Photos</h1>
+  <div class="tabs" role="tablist"><button id="tabPlan" role="tab" aria-selected="true">Plan</button><button id="tabPick" role="tab" aria-selected="false">Pick</button></div>
+  <span id="msg" role="status"></span>
+  <button id="make" class="go" disabled>Make the batch</button>
+  <button id="save" class="go" hidden disabled>Save my picks</button>
+</header>
+<main>
+  <section id="plan">
+    <p class="intro">Add the clean photos for each address and say what you want done to them. Do this at home, before you rent a card. Your plan is kept in this browser until you start over.</p>
+    <div id="steps" hidden></div>
+    <div id="addrs"></div>
+    <div class="acts">
+      <button id="addAddr">Add another address</button>
+      <button id="reopen">Open a saved batch</button>
+      <button id="fresh" class="link">Start over</button>
+    </div>
+  </section>
+  <section id="pick" hidden>
+    <div id="pickStart">
+      <p class="intro">Open the results zip from the card. Every try is shown next to the clean photo. Click a picture to see it full size and choose it.</p>
+      <div class="empty" id="pickDrop"><p style="margin-bottom:12px">Drop the facts-results zip here</p><button id="openRes" class="go">Open results</button></div>
+    </div>
+    <div id="groups"></div>
+  </section>
+</main>
+<input type="file" id="photos" accept="image/*" multiple hidden>
+<input type="file" id="zipIn" accept=".zip" hidden>
+<dialog id="view" aria-label="Full size picture">
+  <img id="big" alt="">
+  <div class="bar">
+    <span id="what"></span>
+    <button id="prev">Previous</button><button id="next">Next</button>
+    <button id="clean">Show the clean photo</button>
+    <button id="extra">Keep as an extra</button>
+    <button id="use" class="go">Use this one</button>
+    <button id="close">Close</button>
+  </div>
+</dialog>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const MAX = 1920;                       // same long edge as the other FACTS photos
+const SLOTS = ['turn', 'apron', 'arrival', 'aerial'];
+// name = the line in the kit's prompts.csv. need = the words can't be left out.
+const PRESETS = [
+  { name:'EDIT 1 light smoke', label:'Light smoke', hint:'from the front door', need:1 },
+  { name:'EDIT 2 moderate smoke', label:'Moderate smoke', hint:'from the eaves on the right side', need:1 },
+  { name:'EDIT 3 heavy smoke and fire', label:'Heavy smoke and fire', hint:'from the front door of the center house', need:1 },
+  { name:'EDIT 4 fire through the roof', label:'Fire through the roof', hint:'of the center house', need:1 },
+  { name:'EDIT 5 whole attic burning', label:'Whole attic burning', hint:'of the center house', need:1 },
+  { name:'EDIT my own words', label:'My own words', hint:'Add a dark smoke column behind the trees on the right', need:1 },
+  { name:'EDIT erase', label:'Erase something', hint:'the trash cans at the curb', need:1 },
+  { name:'WEATHER overcast', label:'Overcast day', hint:'Extra words, or leave empty' },
+  { name:'WEATHER clear', label:'Clear day', hint:'Extra words, or leave empty' },
+  { name:'WEATHER rain', label:'Rain', hint:'Extra words, or leave empty' },
+  { name:'WEATHER dusk', label:'Dusk', hint:'Extra words, or leave empty' },
+  { name:'WEATHER night', label:'Night', hint:'Extra words, or leave empty' },
+];
+const preset = n => PRESETS.find(p => p.name === n) || { label:n, hint:'' };
+const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+const say = (t, bad) => { $('msg').textContent = t; $('msg').className = bad ? 'bad' : ''; };
+const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+const cap = s => s[0].toUpperCase() + s.slice(1);
+
+/* ---------- zip files ---------- */
+const CRC = Uint32Array.from({ length:256 }, (_,n) => { for (let k = 0; k < 8; k++) n = n&1 ? 0xEDB88320^(n>>>1) : n>>>1; return n>>>0; });
+async function zip(files) {             // plain "stored" zip; JPGs do not shrink further
+  const parts = [], dir = []; let off = 0;
+  for (const [name, blob] of files) {
+    const d = new Uint8Array(await blob.arrayBuffer()), n = new TextEncoder().encode(name); let c = ~0;
+    for (const b of d) c = CRC[(c^b)&255]^(c>>>8);
+    c = ~c>>>0;
+    const head = (sig, extra) => { const v = new DataView(new ArrayBuffer(extra ? 46 : 30)); let p = 0;
+      const u2 = x => { v.setUint16(p,x,true); p += 2; }, u4 = x => { v.setUint32(p,x,true); p += 4; };
+      u4(sig); if (extra) u2(20); u2(20); u2(0); u2(0); u2(0); u2(33); u4(c); u4(d.length); u4(d.length); u2(n.length); u2(0);
+      if (extra) { u2(0); u2(0); u2(0); u4(0); u4(off); } return v; };
+    dir.push(head(0x02014b50, true), n); parts.push(head(0x04034b50, false), n, blob); off += 30+n.length+d.length;
+  }
+  const size = dir.reduce((a,x) => a+x.byteLength, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true); e.setUint16(8,files.length,true); e.setUint16(10,files.length,true); e.setUint32(12,size,true); e.setUint32(16,off,true);
+  return new Blob([...parts, ...dir, e], { type:'application/zip' });
+}
+// Reads only the list of names up front, then each picture when it is needed.
+async function unzip(file) {
+  const view = async (a, b) => new DataView(await file.slice(a, b).arrayBuffer());
+  const base = Math.max(0, file.size-65557), tail = await view(base, file.size);
+  let p = tail.byteLength-22; while (p >= 0 && tail.getUint32(p, true) !== 0x06054b50) p--;
+  if (p < 0) throw new Error('That zip is not complete. Try downloading it again.');
+  const count = tail.getUint16(p+10, true), at = tail.getUint32(p+16, true), dir = await view(at, base+p), out = new Map();
+  for (let i = 0, q = 0; i < count; i++) {
+    const u2 = o => dir.getUint16(q+o, true), u4 = o => dir.getUint32(q+o, true);
+    const name = new TextDecoder().decode(new Uint8Array(dir.buffer, q+46, u2(28))), how = u2(10), size = u4(20), off = u4(42);
+    if (!name.endsWith('/')) out.set(name, async type => {
+      const h = await view(off, off+30), s = off+30+h.getUint16(26, true)+h.getUint16(28, true), raw = file.slice(s, s+size, type);
+      if (!how) return raw;
+      return new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw')), { headers:{ 'Content-Type':type||'' } }).blob();
+    });
+    q += 46+u2(28)+u2(30)+u2(32);
+  }
+  return out;
+}
+async function openBatch(file) {
+  const all = await unzip(file), key = [...all.keys()].find(k => /(^|\/)facts-batches\/[^/]+\/batch\.json$/.test(k));
+  if (!key) throw new Error('That zip is not a FACTS batch.');
+  const root = key.slice(0, -'batch.json'.length), batch = JSON.parse(await (await all.get(key)()).text());
+  return { batch, get: n => all.has(root+n) ? all.get(root+n)('image/jpeg') : null, has: n => all.has(root+n) };
+}
+function download(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+async function jpg(blob, w, h, cover) { // cover: fill w x h and trim the rest
+  const im = await createImageBitmap(blob), c = el('canvas', { width:w, height:h }), x = c.getContext('2d');
+  x.imageSmoothingQuality = 'high';
+  const k = Math.max(w/im.width, h/im.height), sw = cover ? w/k : im.width, sh = cover ? h/k : im.height;
+  x.drawImage(im, (im.width-sw)/2, (im.height-sh)/2, sw, sh, 0, 0, w, h); im.close();
+  const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .92));
+  if (!b) throw new Error('The browser could not save a picture.');
+  return b;
+}
+
+/* ---------- plan ---------- */
+let addrs = [], target = null;          // address: {inc, street, photos:[{blob, w, h, slot, other, edits:[{preset, words, tries, seed}]}]}
+const newAddr = () => ({ inc:'', street:'', photos:[] });
+const newEdit = (from) => ({ preset:PRESETS[0].name, words:'', tries:4, ...from, seed:Math.floor(Math.random()*2e9) });
+const folderOf = a => slug(a.inc) || slug(a.street);
+const slotOf = p => p.slot === 'other' ? slug(p.other) : p.slot;
+
+// The plan is saved in this browser after every change, photos included.
+const db = new Promise(ok => { try { const r = indexedDB.open('facts-batch', 1); r.onupgradeneeded = () => r.result.createObjectStore('plan'); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); } catch (e) { ok(null); } });
+let timer, warned;
+function keep() { clearTimeout(timer); timer = setTimeout(keepNow, 300); }
+async function keepNow() {
+  clearTimeout(timer); const d = await db; let good = !!d;
+  if (d) good = await new Promise(ok => { try { const t = d.transaction('plan', 'readwrite'); t.objectStore('plan').put(addrs, 'now'); t.oncomplete = () => ok(true); t.onerror = t.onabort = () => ok(false); } catch (e) { ok(false); } });
+  if (!good && !warned) { warned = true; say('This browser will not keep your plan. Press Make the batch before you close the page. You can reopen that zip later.', true); }
+}
+addEventListener('pagehide', keepNow);
+
+async function addPhotos(a, files) {
+  let bad = 0;
+  for (const f of files) {
+    try {
+      const im = await createImageBitmap(f), k = Math.min(1, MAX/Math.max(im.width, im.height)), w = Math.round(im.width*k), h = Math.round(im.height*k); im.close();
+      const blob = await jpg(f, w, h), used = a.photos.map(p => p.slot), name = f.name.toLowerCase();
+      let slot = SLOTS.find(s => name.includes(s) && !used.includes(s)) || SLOTS.slice(0, 3).find(s => !used.includes(s) && !SLOTS.some(t => name.includes(t))) || 'other';
+      a.photos.push({ blob, w, h, slot, other:slug(f.name.replace(/\.\w+$/, '')), edits:[] });
+    } catch (e) { bad++; }
+  }
+  say(bad ? `${plural(bad, 'file')} could not be opened. Use JPG or PNG photos.` : '', bad); drawPlan(); keep();
+}
+
+function drawPlan() {
+  const box = $('addrs'); box.querySelectorAll('img').forEach(i => URL.revokeObjectURL(i.src)); box.replaceChildren();
+  addrs.forEach(a => box.append(drawAddr(a))); count();
+}
+function count() {
+  const ps = addrs.flatMap(a => a.photos), n = ps.reduce((s, p) => s+p.edits.reduce((t, e) => t+e.tries, 0), 0);
+  $('make').disabled = !n; $('make').textContent = n ? `Make the batch (${plural(n, 'picture')})` : 'Make the batch';
+}
+function field(label, obj, key, ph) {
+  const i = el('input', { type:'text', value:obj[key], placeholder:ph, oninput() { obj[key] = i.value; i.classList.remove('miss'); keep(); } });
+  return el('label', {}, el('span', { textContent:label }), i);
+}
+function drawAddr(a) {
+  const add = el('button', { textContent:'Add photos', onclick() { target = a; $('photos').click(); } });
+  const box = el('div', { className:'addr' }, el('div', { className:'top' },
+    field('Incident number', a, 'inc', '26-297696'), field('Street address', a, 'street', '3709 Grandbridge Dr'), add,
+    el('button', { className:'link', textContent:'Remove address', hidden:addrs.length < 2, onclick() {
+      if (a.photos.length && !confirmTwice(this)) return; addrs = addrs.filter(x => x !== a); drawPlan(); keep(); } })));
+  if (!a.photos.length) box.append(el('div', { className:'empty', textContent:'Drop the clean photos for this address here. Files named turn, apron or arrival go to the right spot by themselves.' }));
+  for (const p of a.photos) box.append(drawPhoto(a, p));
+  dropZone(box, files => addPhotos(a, files));
+  return box;
+}
+function confirmTwice(b) {              // first press asks, second press does it
+  if (b.dataset.sure) return true;
+  const was = b.textContent; b.dataset.sure = 1; b.textContent = 'Press again to remove'; setTimeout(() => { delete b.dataset.sure; b.textContent = was; }, 3000); return false;
+}
+function drawPhoto(a, p) {
+  const other = el('input', { type:'text', value:p.other, ariaLabel:'Photo name', hidden:p.slot !== 'other', oninput() { p.other = other.value; other.classList.remove('miss'); keep(); } });
+  const sel = el('select', { ariaLabel:'Which photo this is', onchange() { p.slot = sel.value; other.hidden = p.slot !== 'other'; sel.classList.remove('miss'); keep(); } },
+    ...SLOTS.map(s => el('option', { value:s, textContent:cap(s) })), el('option', { value:'other', textContent:'Other' }));
+  sel.value = p.slot;
+  const list = el('div');
+  const redraw = () => { list.replaceChildren(...p.edits.map(e => drawEdit(p, e, redraw)));
+    if (!p.edits.length) list.append(el('p', { className:'none', textContent:'No edits. This photo will be used as it is.' }));
+    copy.hidden = !p.edits.length || a.photos.length < 2; count(); };
+  const copy = el('button', { className:'link', textContent:'Copy these edits to this address\'s other photos', onclick() {
+    for (const q of a.photos) if (q !== p && q.slot !== 'aerial') q.edits.push(...p.edits.map(e => newEdit({ preset:e.preset, words:e.words, tries:e.tries })));
+    drawPlan(); keep(); say('Copied. Check the wording on each one, since the view is different.'); } });
+  const box = el('div', { className:'photo' },
+    el('div', {}, el('img', { src:URL.createObjectURL(p.blob), alt:'' }), el('div', { className:'slot' }, sel, other)),
+    el('div', {}, list, el('div', { className:'acts' },
+      el('button', { textContent:'Add an edit', onclick() { p.edits.push(newEdit()); redraw(); keep(); list.lastChild.querySelector('select').focus(); } }), copy,
+      el('button', { className:'link', textContent:'Remove photo', onclick() { if (!confirmTwice(this)) return; a.photos = a.photos.filter(x => x !== p); drawPlan(); keep(); } }))));
+  redraw(); return box;
+}
+function drawEdit(p, e, redraw) {
+  const words = el('input', { type:'text', value:e.words, placeholder:preset(e.preset).hint, ariaLabel:'Where, or what', oninput() { e.words = words.value; words.classList.remove('miss'); keep(); } });
+  const sel = el('select', { ariaLabel:'Edit', onchange() { e.preset = sel.value; words.placeholder = preset(e.preset).hint; words.classList.remove('miss'); keep(); } },
+    ...PRESETS.map(x => el('option', { value:x.name, textContent:x.label })));
+  if (!PRESETS.some(x => x.name === e.preset)) sel.append(el('option', { value:e.preset, textContent:e.preset }));
+  sel.value = e.preset;
+  const n = el('input', { type:'number', min:1, max:20, value:e.tries, onchange() { e.tries = Math.min(20, Math.max(1, Math.round(+n.value) || 1)); n.value = e.tries; count(); keep(); } });
+  return el('div', { className:'edit' }, sel, words, el('label', {}, n, 'tries'),
+    el('button', { className:'link', textContent:'Remove', onclick() { p.edits = p.edits.filter(x => x !== e); redraw(); keep(); } }));
+}
+
+function problem() {                    // marks the first thing that needs fixing and says what it is
+  const fail = (node, text) => { node.classList.add('miss'); node.focus(); say(text, true); return true; };
+  const seen = new Set(), cards = [...$('addrs').children];
+  for (const [i, a] of addrs.entries()) {
+    if (!a.photos.length) continue;
+    const f = folderOf(a), box = cards[i], rows = [...box.querySelectorAll('.photo')];
+    if (!f) return fail(box.querySelector('input'), 'Type an incident number or a street address here.');
+    if (seen.has(f)) return fail(box.querySelector('input'), 'Two addresses have the same incident number.');
+    seen.add(f); const names = new Set();
+    for (const [j, p] of a.photos.entries()) {
+      const s = slotOf(p), sel = rows[j].querySelector('.slot select'), other = rows[j].querySelector('.slot input');
+      if (!s) return fail(other, 'Give this photo a name.');
+      if (names.has(s)) return fail(p.slot === 'other' ? other : sel, `Two photos at this address are both "${s}".`);
+      names.add(s);
+      for (const [k, e] of p.edits.entries()) if (preset(e.preset).need && !e.words.trim()) return fail(rows[j].querySelectorAll('.edit')[k].querySelector('input[type=text]'), 'Say where this goes, such as "'+preset(e.preset).hint+'".');
+    }
+  }
+}
+async function kitFiles() {             // from the website, the kit rides along so there is only one file to upload
+  if (!/^https?:$/.test(location.protocol)) return null;
+  try {
+    const r = await fetch('downloads/facts-image-kit.zip'); if (!r.ok) return null;
+    const all = await unzip(await r.blob()); if (!all.has('facts-image-kit/batch.sh')) return null;
+    return await Promise.all([...all].map(async ([n, get]) => [n, await get()]));
+  } catch (e) { return null; }
+}
+async function makeBatch() {
+  if (problem()) return;
+  $('make').disabled = true; say('Packing…');
+  try {
+    const d = new Date(), two = n => String(n).padStart(2, '0');
+    const id = `${d.getFullYear()}${two(d.getMonth()+1)}${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}`, root = `facts-batches/${id}/`;
+    const batch = { version:1, id, photos:[] }, files = [];
+    for (const a of addrs) for (const p of a.photos) {
+      const folder = folderOf(a), slot = slotOf(p), pid = folder+'_'+slot;
+      batch.photos.push({ id:pid, folder, incident:a.inc.trim(), address:a.street.trim(), slot, width:p.w, height:p.h,
+        edits:p.edits.map(({ preset, words, tries, seed }) => ({ preset, words:words.trim(), tries, seed })) });
+      files.push([root+'photos/'+pid+'.jpg', p.blob]);
+    }
+    files.unshift([root+'batch.json', new Blob([JSON.stringify(batch, null, 1)])]);
+    const kit = await kitFiles(), name = `facts-batch-${id}.zip`;
+    download(await zip([...(kit || []), ...files]), name); steps(name, id, !!kit); say('Saved '+name+'.');
+  } catch (e) { say('That did not work: '+e.message, true); }
+  count();
+}
+function steps(name, id, kit) {
+  const cmd = `${kit ? '' : 'python3 -m zipfile -e facts-image-kit.zip . && '}python3 -m zipfile -e ${name} . && bash facts-image-kit/batch.sh`;
+  const copy = el('button', { textContent:'Copy the command', async onclick() { try { await navigator.clipboard.writeText(cmd); copy.textContent = 'Copied'; } catch (e) { getSelection().selectAllChildren(pre); copy.textContent = 'Selected. Press Ctrl+C.'; } } });
+  const pre = el('pre', { textContent:cmd }), li = (...k) => el('li', {}, ...k);
+  $('steps').replaceChildren(el('h2', { textContent:'Batch saved. Next, on the rented card:' }), el('ol', {},
+    li(kit ? `Upload ${name} in Jupyter. The image kit is already inside it.` : `Upload ${name} and facts-image-kit.zip in Jupyter.`),
+    li('Open a terminal in the same folder and run this. It sets up the card first if it needs to, and it can be left alone. If it stops, run it again and it carries on.', pre, copy),
+    li(`Download facts-results-${id}.zip, check that it opens here under Pick, then delete the card.`)));
+  $('steps').hidden = false; $('steps').scrollIntoView({ block:'center' });
+}
+async function reopen(file) {
+  const o = await openBatch(file), by = new Map();
+  for (const p of o.batch.photos) {
+    if (!by.has(p.folder)) by.set(p.folder, { inc:p.incident, street:p.address, photos:[] });
+    const std = SLOTS.includes(p.slot), blob = await o.get('photos/'+p.id+'.jpg');
+    if (!blob) throw new Error('A photo is missing from that zip.');
+    by.get(p.folder).photos.push({ blob, w:p.width, h:p.height, slot:std ? p.slot : 'other', other:std ? '' : p.slot, edits:p.edits.map(newEdit) });
+  }
+  addrs = [...addrs.filter(a => a.photos.length), ...by.values()]; $('steps').hidden = true; drawPlan(); keep(); say('Opened. New tries will come out different from the last ones.');
+}
+
+/* ---------- pick ---------- */
+let res = null, picks = {}, order = [], at = 0, showClean = false; // picks[photo id] = {win:'2-3' or 'clean', extras:['1-1']}
+const remember = () => { try { localStorage.setItem('facts-picks-'+res.batch.id, JSON.stringify(picks)); } catch (e) {} };
+const pathOf = (p, k) => k === 'clean' ? `photos/${p.id}.jpg` : `results/${p.id}/${k}.jpg`;
+async function openResults(file) {
+  const o = await openBatch(file);
+  if (!o.batch.photos.some(p => p.edits.some((e, i) => Array.from({ length:e.tries }, (_, t) => o.has(pathOf(p, `${i+1}-${t+1}`))).some(Boolean))))
+    throw new Error('There are no finished pictures in that zip. It looks like the plan, not the results.');
+  res = o; picks = {}; try { picks = JSON.parse(localStorage.getItem('facts-picks-'+o.batch.id)) || {}; } catch (e) {}
+  for (const p of o.batch.photos) picks[p.id] = picks[p.id] || { win:p.edits.length ? null : 'clean', extras:[] };
+  $('pickStart').hidden = true; drawPick(); say('');
+}
+const watch = new IntersectionObserver(list => list.forEach(async x => {
+  if (!x.isIntersecting) return; watch.unobserve(x.target);
+  try { const im = await createImageBitmap(await res.get(x.target.dataset.path), { resizeWidth:540, resizeQuality:'medium' }); x.target.width = im.width; x.target.height = im.height; x.target.getContext('2d').drawImage(im, 0, 0); im.close(); } catch (e) { say('One picture in that zip could not be read.', true); }
+}), { rootMargin:'400px' });
+function drawPick() {
+  order = []; $('groups').replaceChildren();
+  for (const p of res.batch.photos) {
+    const box = el('div', { className:'group' }, el('h2', { textContent:`${p.address || p.incident}, ${p.slot}` }), el('p', { className:'state' })); box.dataset.id = p.id;
+    const row = (title, sub, keys) => { const g = el('div', { className:'tries' });
+      keys.forEach(k => { const o = { p, k, title:k === 'clean' ? title : `${title}, try ${k.split('-')[1]}` }, i = order.push(o)-1, c = el('canvas'); c.dataset.path = pathOf(p, k); watch.observe(c);
+        const b = el('button', { className:'try', ariaLabel:o.title, onclick() { look(i); } }, c); b.dataset.key = k; g.append(b); });
+      box.append(el('div', { className:'set' }, el('h3', {}, title+' ', el('span', { textContent:sub })), g)); };
+    row('Clean photo', '', ['clean']);
+    p.edits.forEach((e, i) => { const all = Array.from({ length:e.tries }, (_, t) => `${i+1}-${t+1}`), have = all.filter(k => res.has(pathOf(p, k)));
+      row(preset(e.preset).label, e.words+(have.length < all.length ? ` (${all.length-have.length} not made)` : ''), have); });
+    $('groups').append(box);
+  }
+  $('groups').append(el('button', { textContent:'Open different results', onclick() { $('zipIn').click(); } })); marks();
+}
+function marks() {
+  let done = 0;
+  for (const p of res.batch.photos) {
+    const s = picks[p.id], box = $('groups').querySelector(`[data-id="${p.id}"]`); if (s.win) done++;
+    box.querySelector('.state').textContent = (s.win ? `Your pick will be saved as ${p.folder}/${p.slot}.jpg.` : 'Nothing picked yet.')+(s.extras.length ? ` Plus ${plural(s.extras.length, 'extra')}.` : '');
+    for (const b of box.querySelectorAll('.try')) { b.classList.toggle('win', s.win === b.dataset.key); b.querySelectorAll('b').forEach(x => x.remove());
+      if (s.win === b.dataset.key) b.append(el('b', { textContent:'Picked' })); if (s.extras.includes(b.dataset.key)) b.append(el('b', { className:'x', textContent:'Extra' })); }
+  }
+  $('save').disabled = !res.batch.photos.some(p => picks[p.id].win || picks[p.id].extras.length); $('save').textContent = `Save my picks (${done} of ${res.batch.photos.length})`;
+}
+async function look(i) {
+  at = (i+order.length)%order.length; const o = order[at]; showClean = false;
+  if (!$('view').open) $('view').showModal();
+  await paint();
+}
+async function paint() {
+  const i = at, o = order[i], blob = await res.get(pathOf(o.p, showClean ? 'clean' : o.k)); if (i !== at) return;
+  URL.revokeObjectURL($('big').src); $('big').src = URL.createObjectURL(blob); $('big').alt = showClean ? 'Clean photo' : o.title;
+  const s = picks[o.p.id], isClean = o.k === 'clean';
+  $('what').textContent = `${o.p.address || o.p.incident}, ${o.p.slot}: ${showClean ? 'Clean photo' : o.title}`;
+  $('clean').textContent = showClean ? 'Show the edit' : 'Show the clean photo'; $('clean').disabled = isClean;
+  $('extra').disabled = isClean; $('extra').textContent = s.extras.includes(o.k) ? 'Drop this extra' : 'Keep as an extra';
+  $('use').textContent = s.win === o.k ? 'Undo this pick' : `Use as ${o.p.slot}.jpg`;
+}
+const act = {
+  prev() { look(at-1); }, next() { look(at+1); }, clean() { showClean = !showClean; paint(); }, close() { $('view').close(); },
+  use() { const o = order[at], s = picks[o.p.id]; s.win = s.win === o.k ? null : o.k; s.extras = s.extras.filter(k => k !== s.win); remember(); marks(); paint(); },
+  extra() { const o = order[at], s = picks[o.p.id]; if (s.extras.includes(o.k)) s.extras = s.extras.filter(k => k !== o.k); else { s.extras.push(o.k); if (s.win === o.k) s.win = null; } remember(); marks(); paint(); },
+};
+for (const k in act) $(k).onclick = act[k];
+$('view').addEventListener('keydown', e => { const k = { ArrowLeft:'prev', ArrowRight:'next' }[e.key]; if (k) { e.preventDefault(); act[k](); } });
+$('view').addEventListener('close', () => { const b = $('groups').querySelectorAll('.try')[at]; if (b) b.focus(); });
+async function savePicks() {
+  $('save').disabled = true; say('Saving…');
+  try {
+    const files = [], left = [];
+    for (const p of res.batch.photos) {
+      const s = picks[p.id], get = async k => { const b = await res.get(pathOf(p, k)); return k === 'clean' ? b : jpg(b, p.width, p.height); };
+      if (s.win) { const b = await get(s.win); files.push([`${p.folder}/${p.slot}.jpg`, b]); if (p.slot === 'turn') files.push([`${p.folder}/thumb.jpg`, await jpg(b, 640, 360, true)]); } else left.push(`${p.address || p.incident} ${p.slot}`);
+      for (const k of s.extras) files.push([`${p.folder}/${p.slot}-${slug(preset(p.edits[k.split('-')[0]-1].preset).label)}-${k}.jpg`, await get(k)]);
+    }
+    download(await zip(files), `facts-picks-${res.batch.id}.zip`);
+    say(`Saved ${plural(files.length, 'file')} in facts-picks-${res.batch.id}.zip.`+(left.length ? ' Nothing picked for: '+left.join(', ')+'.' : ''));
+  } catch (e) { say('Save failed: '+e.message, true); }
+  marks();
+}
+
+/* ---------- wiring ---------- */
+let tab = 'plan';
+function show(t) { tab = t; for (const [n, b] of [['plan', 'tabPlan'], ['pick', 'tabPick']]) { $(n).hidden = n !== t; $(b).setAttribute('aria-selected', n === t); }
+  $('make').hidden = t !== 'plan'; $('save').hidden = t !== 'pick' || !res; say(''); }
+const attempt = async f => { try { say('Opening…'); await f(); } catch (e) { say(e.message, true); } };
+const openZip = f => attempt(async () => { if (tab === 'plan') await reopen(f); else { await openResults(f); $('save').hidden = false; } });
+function dropZone(node, take) {
+  node.addEventListener('dragover', e => { e.preventDefault(); e.stopPropagation(); node.classList.add('over'); });
+  node.addEventListener('dragleave', e => { if (!node.contains(e.relatedTarget)) node.classList.remove('over'); });
+  node.addEventListener('drop', e => { e.preventDefault(); e.stopPropagation(); node.classList.remove('over'); const f = [...e.dataTransfer.files], z = f.find(x => /\.zip$/i.test(x.name)); if (z) openZip(z); else if (f.length) take(f); });
+}
+dropZone(document.body, f => { if (tab === 'plan') addPhotos(addrs[addrs.length-1], f); });
+$('tabPlan').onclick = () => show('plan'); $('tabPick').onclick = () => show('pick');
+$('addAddr').onclick = () => { addrs.push(newAddr()); drawPlan(); keep(); $('addrs').lastChild.querySelector('input').focus(); };
+$('reopen').onclick = $('openRes').onclick = () => $('zipIn').click();
+$('fresh').onclick = e => { if (!confirmTwice(e.target)) return; addrs = [newAddr()]; $('steps').hidden = true; drawPlan(); keep(); };
+$('photos').onchange = async e => { const f = [...e.target.files]; e.target.value = ''; await addPhotos(target, f); };
+$('zipIn').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) openZip(f); };
+$('make').onclick = makeBatch; $('save').onclick = savePicks;
+(async () => {
+  const d = await db; if (d) addrs = await new Promise(ok => { const r = d.transaction('plan').objectStore('plan').get('now'); r.onsuccess = () => ok(r.result || []); r.onerror = () => ok([]); });
+  if (!addrs.length) addrs = [newAddr()];
+  drawPlan(); document.body.dataset.ready = 1;
+})();
+</script>
+</body>
+</html>
